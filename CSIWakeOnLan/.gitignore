@@ -1,0 +1,31 @@
+# Compilación
+bin/
+obj/
+*.binlog
+
+# Visual Studio / IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Artefactos y registros
+TestResults/
+*.log
+*.tmp
+*.bak
+*.cache
+
+# Datos locales de la aplicación
+*.jeq
+opciones.json
+
+# Datos temporales de WebView2
+**/*.WebView2/
+
+# Sistema
+Thumbs.db
+desktop.ini

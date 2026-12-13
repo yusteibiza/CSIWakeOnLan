@@ -1,0 +1,33 @@
+<Application x:Class="CSIWakeOnLan.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries><XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" /></ResourceDictionary.MergedDictionaries>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Default">
+          <SolidColorBrush x:Key="DetalleTarjetaFondo" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="DetalleTarjetaBorde" Color="#D0D0D0"/>
+          <SolidColorBrush x:Key="DetalleRelleno" Color="#F7F7F7"/>
+          <SolidColorBrush x:Key="DetalleBorde" Color="#D6D6D6"/>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="DetalleTarjetaFondo" Color="#FFFFFF"/>
+          <SolidColorBrush x:Key="DetalleTarjetaBorde" Color="#D0D0D0"/>
+          <SolidColorBrush x:Key="DetalleRelleno" Color="#F7F7F7"/>
+          <SolidColorBrush x:Key="DetalleBorde" Color="#D6D6D6"/>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="DetalleTarjetaFondo" Color="#2B2B2B"/>
+          <SolidColorBrush x:Key="DetalleTarjetaBorde" Color="#4A4A4A"/>
+          <SolidColorBrush x:Key="DetalleRelleno" Color="#1A1A1A"/>
+          <SolidColorBrush x:Key="DetalleBorde" Color="#555555"/>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="HighContrast">
+          <SolidColorBrush x:Key="DetalleTarjetaFondo" Color="{ThemeResource SystemColorWindowColor}"/>
+          <SolidColorBrush x:Key="DetalleTarjetaBorde" Color="{ThemeResource SystemColorWindowTextColor}"/>
+          <SolidColorBrush x:Key="DetalleRelleno" Color="{ThemeResource SystemColorWindowColor}"/>
+          <SolidColorBrush x:Key="DetalleBorde" Color="{ThemeResource SystemColorWindowTextColor}"/>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>

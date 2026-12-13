@@ -1,0 +1,54 @@
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# .NET / Visual Studio
+bin/
+obj/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.binlog
+TestResults/
+
+# Flutter / Dart / Android
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+.pub-cache/
+.pub/
+**/android/.gradle/
+**/android/local.properties
+**/android/key.properties
+*.jks
+*.keystore
+
+# Instaladores y publicaciones
+dist/
+publish/
+publish-single/
+*.apk
+*.aab
+*.msix
+*.msixbundle
+
+# Documentos y datos locales
+Como funciona CSIWakeOnLan.docx
+~$*.docx
+*.jeq
+opciones.json
+agente.json
+*.log
+*.tmp
+*.bak
+*.cache
+
+# WebView2
+**/*.WebView2/
