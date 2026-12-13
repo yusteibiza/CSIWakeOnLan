@@ -29,13 +29,10 @@ internal static class ApiService
 {
     public const string VersionApi = "1.0.0";
     private static readonly SemaphoreSlim Candado = new(1, 1);
-    private static readonly SemaphoreSlim GeoCandado = new(1, 1);
-    private static readonly HttpClient ClienteGeo = new() { Timeout = TimeSpan.FromSeconds(10) };
     private static WebApplication? _aplicacion;
     private static volatile ListaApi _lista = new("", []);
     private static string _token = "";
     private static int _puerto;
-    private static (DateTime Hora, GeoApi Datos)? _geoCache;
 
     /// <summary>Indica si Kestrel está escuchando en este momento.</summary>
     public static bool Activa { get; private set; }
@@ -196,7 +193,7 @@ internal static class ApiService
         {
             try
             {
-                var geo = await ObtenerGeoAsync();
+                var geo = await GeoService.ObtenerAsync();
                 return Results.Json(new
                 {
                     ok = true,
@@ -212,51 +209,13 @@ internal static class ApiService
                     nota = "Ubicación aproximada de la conexión a Internet del servidor."
                 });
             }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
             {
                 return Results.Json(new { ok = false, error = "No se pudo obtener la geolocalización: " + ex.Message }, statusCode: 502);
             }
         });
 
         return app;
-    }
-
-    private sealed record GeoApi(string Ip, string Continente, string Pais, string Ciudad,
-        string CodigoPostal, double? Latitud, double? Longitud, string Zona, string Proveedor);
-
-    private static async Task<GeoApi> ObtenerGeoAsync()
-    {
-        if (_geoCache is { } cache && DateTime.UtcNow - cache.Hora < TimeSpan.FromMinutes(10))
-            return cache.Datos;
-
-        await GeoCandado.WaitAsync();
-        try
-        {
-            if (_geoCache is { } cache2 && DateTime.UtcNow - cache2.Hora < TimeSpan.FromMinutes(10))
-                return cache2.Datos;
-            using var documento = JsonDocument.Parse(await ClienteGeo.GetStringAsync("https://ipwho.is/"));
-            var raiz = documento.RootElement;
-            if (raiz.TryGetProperty("success", out var correcto) && correcto.ValueKind == JsonValueKind.False)
-                throw new InvalidOperationException("La consulta de geolocalización no devolvió datos.");
-            string Texto(string nombre) => raiz.TryGetProperty(nombre, out var valor) ? valor.ToString() : "";
-            double? Numero(string nombre) => raiz.TryGetProperty(nombre, out var valor) && valor.ValueKind == JsonValueKind.Number
-                ? valor.GetDouble()
-                : null;
-            var zona = raiz.TryGetProperty("timezone", out var tiempo) && tiempo.TryGetProperty("id", out var id)
-                ? id.ToString()
-                : "";
-            var proveedor = "";
-            if (raiz.TryGetProperty("connection", out var conexion))
-            {
-                if (conexion.TryGetProperty("isp", out var isp)) proveedor = isp.ToString();
-                else if (conexion.TryGetProperty("org", out var organizacion)) proveedor = organizacion.ToString();
-            }
-            var datos = new GeoApi(Texto("ip"), Texto("continent"), Texto("country"), Texto("city"),
-                Texto("postal"), Numero("latitude"), Numero("longitude"), zona, proveedor);
-            _geoCache = (DateTime.UtcNow, datos);
-            return datos;
-        }
-        finally { GeoCandado.Release(); }
     }
 
     private static async Task<IResult> AccionAsync(int id, Func<EquipoApi, Task<string>>? accion)

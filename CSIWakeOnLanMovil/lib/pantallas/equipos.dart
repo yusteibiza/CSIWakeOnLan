@@ -606,10 +606,20 @@ class _TarjetaEquipo extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            equipo.nombre,
-                            style: tema.textTheme.titleMedium,
-                            overflow: TextOverflow.ellipsis,
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  equipo.nombre,
+                                  style: tema.textTheme.titleMedium,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (!equipo.puedeApagar) ...[
+                                const SizedBox(width: 8),
+                                const _EtiquetaServidor(),
+                              ],
+                            ],
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -636,13 +646,18 @@ class _TarjetaEquipo extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: FilledButton.tonalIcon(
-                          onPressed: ocupado || equipo.macDesconocida || !equipo.puedeApagar || equipo.estado ? null : alEncender,
-                          icon: ocupado
-                              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                              : const Icon(Icons.bolt, size: 19),
-                          label: const Text('Encender'),
-                          style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+                        child: Tooltip(
+                          message: !equipo.puedeApagar
+                              ? 'No se puede encender el servidor de CSIWakeOnLan'
+                              : (equipo.estado ? 'El equipo ya está encendido' : 'Encender equipo'),
+                          child: FilledButton.tonalIcon(
+                            onPressed: ocupado || equipo.macDesconocida || !equipo.puedeApagar || equipo.estado ? null : alEncender,
+                            icon: ocupado
+                                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                                : const Icon(Icons.bolt, size: 19),
+                            label: const Text('Encender'),
+                            style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -660,7 +675,7 @@ class _TarjetaEquipo extends StatelessWidget {
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Comprobar estado',
+                        tooltip: !equipo.puedeApagar ? 'No se puede comprobar el servidor de CSIWakeOnLan' : 'Comprobar estado',
                         onPressed: ocupado || !equipo.puedeApagar ? null : alComprobar,
                         icon: const Icon(Icons.wifi_tethering, size: 20),
                         visualDensity: VisualDensity.compact,
@@ -712,6 +727,10 @@ class _DetalleEquipo extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
+                if (!equipo.puedeApagar) ...[
+                  const _EtiquetaServidor(),
+                  const SizedBox(width: 8),
+                ],
                 Chip(
                   label: Text(equipo.estado ? 'Encendido' : 'Apagado'),
                   visualDensity: VisualDensity.compact,
@@ -772,10 +791,15 @@ class _DetalleEquipo extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: FilledButton.icon(
-                        onPressed: equipo.macDesconocida || !equipo.puedeApagar || equipo.estado ? null : alEncender,
-                        icon: const Icon(Icons.bolt),
-                        label: const Text('Encender'),
+                      child: Tooltip(
+                        message: !equipo.puedeApagar
+                            ? 'No se puede encender el servidor de CSIWakeOnLan'
+                            : (equipo.estado ? 'El equipo ya está encendido' : 'Encender equipo'),
+                        child: FilledButton.icon(
+                          onPressed: equipo.macDesconocida || !equipo.puedeApagar || equipo.estado ? null : alEncender,
+                          icon: const Icon(Icons.bolt),
+                          label: const Text('Encender'),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -793,7 +817,7 @@ class _DetalleEquipo extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     IconButton(
-                      tooltip: 'Comprobar estado',
+                      tooltip: !equipo.puedeApagar ? 'No se puede comprobar el servidor de CSIWakeOnLan' : 'Comprobar estado',
                       onPressed: equipo.puedeApagar ? alComprobar : null,
                       icon: const Icon(Icons.wifi_tethering),
                     ),
@@ -933,6 +957,36 @@ class _BotonFiltro extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _EtiquetaServidor extends StatelessWidget {
+  const _EtiquetaServidor();
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.primaryContainer,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.dns_outlined, size: 12, color: tema.colorScheme.onPrimaryContainer),
+          const SizedBox(width: 3),
+          Text(
+            'Servidor',
+            style: tema.textTheme.labelSmall?.copyWith(
+              color: tema.colorScheme.onPrimaryContainer,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }

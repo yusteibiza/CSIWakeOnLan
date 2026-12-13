@@ -32,6 +32,7 @@ void main() {
 
     expect(find.text('PC de casa'), findsWidgets);
     expect(find.text('PUESTO1'), findsOneWidget);
+    expect(find.text('Servidor'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Marcar como favorito').first);
     await tester.pumpAndSettle();

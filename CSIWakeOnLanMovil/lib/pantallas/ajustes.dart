@@ -415,11 +415,11 @@ void mostrarAyuda(BuildContext context, EstadoApp estado) {
                 ),
                 const _AyudaSeccion(
                   titulo: 'Lista de equipos',
-                  texto: 'Busca por nombre, IP o MAC en el cuadro redondeado. La estrella de cada equipo marca favoritos. Los botones Todos, Favoritos, Encendidos y Apagados filtran la lista. La lista se actualiza cada 5 segundos. Pulsa un equipo para ver su imagen y sus notas. En el detalle, pellizca la imagen para ampliarla y arrástrala cuando esté ampliada. El equipo donde se ejecuta CSIWakeOnLan muestra Encender, Apagar y Comprobar en gris.',
+                  texto: 'Busca por nombre, IP o MAC en el cuadro redondeado. La estrella de cada equipo marca favoritos. Los botones Todos, Favoritos, Encendidos y Apagados filtran la lista. La lista se actualiza cada 5 segundos. Pulsa un equipo para ver su imagen y sus notas. En el detalle, pellizca la imagen para ampliarla y arrástrala cuando esté ampliada. El equipo donde se ejecuta CSIWakeOnLan se marca con la etiqueta Servidor y muestra Encender, Apagar y Comprobar en gris.',
                 ),
                 const _AyudaSeccion(
                   titulo: 'Encender, apagar y comprobar',
-                  texto: 'Encender envía Wake-on-LAN: la MAC debe ser real y el equipo debe tenerlo activado en la BIOS. Apagar pide al PC de Windows que apague el equipo (usa el agente o WMI); el móvil no necesita la contraseña de Windows. Comprobar hace ping. Los botones se muestran en gris cuando no aplican: Encender con el equipo ya encendido y Apagar con el equipo ya apagado. El equipo donde se ejecuta CSIWakeOnLan está protegido y no se puede encender, apagar ni comprobar desde el móvil.',
+                  texto: 'Encender envía Wake-on-LAN: la MAC debe ser real y el equipo debe tenerlo activado en la BIOS. Apagar pide al PC de Windows que apague el equipo (usa el agente o WMI); el móvil no necesita la contraseña de Windows. Comprobar hace ping. Los botones se muestran en gris cuando no aplican: Encender con el equipo ya encendido y Apagar con el equipo ya apagado. El equipo donde se ejecuta CSIWakeOnLan se marca con la etiqueta Servidor y está protegido: no se puede encender, apagar ni comprobar desde el móvil.',
                 ),
                 const _AyudaSeccion(
                   titulo: 'Si no conecta',

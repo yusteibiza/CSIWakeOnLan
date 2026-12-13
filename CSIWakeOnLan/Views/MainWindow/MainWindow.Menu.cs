@@ -222,13 +222,8 @@ public sealed partial class MainWindow
             var (cancelado, geo) = await EsperaDialogo.EjecutarAsync(Root, "Geolocalización",
                 "Obteniendo la ubicación aproximada de tu IP pública…", async ct =>
                 {
-                    using var doc = JsonDocument.Parse(await Http.GetStringAsync("https://freeipapi.com/api/json/", ct));
-                    var r = doc.RootElement;
-                    string V(string nombre) => r.TryGetProperty(nombre, out var v) ? v.ToString() : "";
-                    double? latitud = double.TryParse(V("latitude"), NumberStyles.Float, CultureInfo.InvariantCulture, out var lat) ? lat : null;
-                    double? longitud = double.TryParse(V("longitude"), NumberStyles.Float, CultureInfo.InvariantCulture, out var lon) ? lon : null;
-                    var datos = $"Continente: {V("continent")}\nPaís: {V("countryName")}\nCiudad: {V("cityName")}\nCódigo postal: {V("zipCode")}\nLatitud: {V("latitude")}\nLongitud: {V("longitude")}";
-                    return (Latitud: latitud, Longitud: longitud, Datos: datos);
+                    var geo = await GeoService.ObtenerAsync(ct);
+                    return (Latitud: geo.Latitud, Longitud: geo.Longitud, Datos: geo.Resumen());
                 },
                 mientrasEspera: async (g, ct) =>
                 {
