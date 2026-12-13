@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Input;
+using System.Net;
 using Windows.Storage.Pickers;
 using Windows.Storage.Streams;
 using Windows.UI;
@@ -29,6 +30,7 @@ public sealed class EquipoEditorWindow : Window
     private readonly TextBox _ip = new() { Header = "Dirección IP" };
     private readonly TextBox _mac = new() { Header = "Dirección MAC", PlaceholderText = "AA:BB:CC:DD:EE:FF" };
     private readonly Button _macDesconocida = new() { Content = "Desconocida", VerticalAlignment = VerticalAlignment.Bottom, MinHeight = 32 };
+    private readonly Button _buscarMac = new() { Content = "Buscar MAC", VerticalAlignment = VerticalAlignment.Bottom, MinHeight = 32 };
     private readonly NumberBox _puerto = new() { Header = "Puerto UDP", Minimum = 1, Maximum = 65535, SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Inline };
     private readonly TextBox _teamViewerId = new() { Header = "ID de TeamViewer", PlaceholderText = "123456789" };
     private readonly PasswordBox _teamViewerPassword = new() { Header = "Contraseña de TeamViewer", PasswordRevealMode = PasswordRevealMode.Peek };
@@ -64,6 +66,7 @@ public sealed class EquipoEditorWindow : Window
     private readonly Button _elegirImagen = new() { Content = "Elegir imagen", MinWidth = 130 };
     private readonly Button _quitarImagen = new() { Content = "Quitar imagen", MinWidth = 130 };
     private string _imagenBase64 = "";
+    private int _imagenGeneracion;
     private readonly CheckBox _seleccionado = new() { Content = "Seleccionado" };
     private readonly RadioButton _radioApagado = new() { Content = "Apagado", GroupName = "EstadoFicha" };
     private readonly RadioButton _radioEncendido = new() { Content = "Encendido", GroupName = "EstadoFicha" };
@@ -173,6 +176,12 @@ public sealed class EquipoEditorWindow : Window
         ActualizarSelector();
         if (iniciarNuevo) ComenzarNuevo();
         else MostrarEquipo(inicial ?? _equipos.FirstOrDefault(), iniciarModificar);
+        _raiz.Loaded += (_, _) => DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_modo != Modo.Consulta) _nombre.Focus(FocusState.Programmatic);
+            else if (_selector.IsEnabled) _selector.Focus(FocusState.Programmatic);
+            else _nuevo.Focus(FocusState.Programmatic);
+        });
     }
 
     private static Button Boton(string texto, string icono)
@@ -238,9 +247,14 @@ public sealed class EquipoEditorWindow : Window
         var macPanel = new Grid { ColumnSpacing = 8 };
         macPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         macPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        macPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _macDesconocida.Click += (_, _) => { _mac.Text = MacAddress.Desconocida; _mac.Focus(FocusState.Programmatic); };
+        _buscarMac.Click += async (_, _) => await BuscarMacAsync();
+        ToolTipService.SetToolTip(_buscarMac, "Buscar la MAC a partir de la dirección IP");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_buscarMac, "Buscar MAC");
         Grid.SetColumn(_macDesconocida, 1);
-        macPanel.Children.Add(_mac); macPanel.Children.Add(_macDesconocida);
+        Grid.SetColumn(_buscarMac, 2);
+        macPanel.Children.Add(_mac); macPanel.Children.Add(_macDesconocida); macPanel.Children.Add(_buscarMac);
         Grid.SetColumn(_puerto, 1); fila2.Children.Add(macPanel); fila2.Children.Add(_puerto);
         campos.Children.Add(fila2);
         campos.Children.Add(new TextBlock { Text = "Si no conoces la MAC, usa Desconocida. Ese valor puede repetirse.", FontSize = 12, Opacity = .65 });
@@ -363,6 +377,7 @@ public sealed class EquipoEditorWindow : Window
         _elegirImagen.Click += async (_, _) => await ElegirImagenAsync();
         _quitarImagen.Click += (_, _) =>
         {
+            _imagenGeneracion++;
             _imagenBase64 = "";
             _imagenPreview.Source = null;
             ActualizarBotonQuitarImagen();
@@ -485,7 +500,7 @@ public sealed class EquipoEditorWindow : Window
 
     private async Task EditarImagenAsync()
     {
-        if (string.IsNullOrWhiteSpace(_imagenBase64)) return;
+        if (_modo == Modo.Consulta || string.IsNullOrWhiteSpace(_imagenBase64)) return;
         if (_editorImagen is not null)
         {
             _editorImagen.Activate();
@@ -506,11 +521,6 @@ public sealed class EquipoEditorWindow : Window
 
         _imagenBase64 = Convert.ToBase64String(resultado);
         await MostrarImagenAsync(_imagenBase64);
-        if (_modo == Modo.Consulta && _actual is not null)
-        {
-            _actual.ImagenBase64 = _imagenBase64;
-            _actualizado(_actual);
-        }
     }
 
     private async Task ElegirImagenAsync()
@@ -540,8 +550,40 @@ public sealed class EquipoEditorWindow : Window
         }
     }
 
+    private async Task BuscarMacAsync()
+    {
+        var ip = _ip.Text.Trim();
+        if (!IPAddress.TryParse(ip, out _))
+        {
+            await AvisoAsync("Dirección MAC", "Escribe primero una dirección IP válida.");
+            return;
+        }
+        _buscarMac.IsEnabled = false;
+        try
+        {
+            await EquipoService.ComprobarAsync(ip, 1200);
+            var mac = EquipoService.MacDesdeArp(ip);
+            if (MacAddress.EsDesconocida(mac))
+            {
+                await AvisoAsync("Dirección MAC", "No se encontró la MAC. Comprueba que el equipo esté encendido y en la misma red.");
+                _mac.Focus(FocusState.Programmatic);
+                _mac.SelectAll();
+            }
+            else
+            {
+                _mac.Text = MacAddress.Normalizar(mac);
+                _mac.Focus(FocusState.Programmatic);
+            }
+        }
+        finally
+        {
+            if (_modo != Modo.Consulta) _buscarMac.IsEnabled = true;
+        }
+    }
+
     private async Task MostrarImagenAsync(string? base64)
     {
+        var generacion = ++_imagenGeneracion;
         _imagenPreview.Source = null;
         if (string.IsNullOrWhiteSpace(base64))
         {
@@ -562,32 +604,38 @@ public sealed class EquipoEditorWindow : Window
             stream.Seek(0);
             var imagen = new BitmapImage();
             await imagen.SetSourceAsync(stream);
+            if (generacion != _imagenGeneracion) return;
             _imagenPreview.Source = imagen;
         }
         catch
         {
-            _imagenBase64 = "";
-            _imagenPreview.Source = null;
+            if (generacion == _imagenGeneracion)
+            {
+                _imagenBase64 = "";
+                _imagenPreview.Source = null;
+            }
         }
         finally
         {
             stream.Dispose();
-            ActualizarBotonQuitarImagen();
+            if (generacion == _imagenGeneracion) ActualizarBotonQuitarImagen();
         }
     }
 
     private void ActualizarBotonQuitarImagen()
     {
         _quitarImagen.IsEnabled = _modo != Modo.Consulta && !string.IsNullOrWhiteSpace(_imagenBase64);
-        _imagenMarco.MostrarMano(!string.IsNullOrWhiteSpace(_imagenBase64));
+        _imagenMarco.MostrarMano(_modo != Modo.Consulta && !string.IsNullOrWhiteSpace(_imagenBase64));
     }
 
     public void ComenzarNuevo()
     {
         _nombre.Text = ""; _ip.Text = ""; _mac.Text = "";
         _puerto.Value = 7; _teamViewerId.Text = ""; _teamViewerPassword.Password = ""; _avisoTeamViewer.Visibility = Visibility.Collapsed; _usuarioApagado.Text = ""; _dominioApagado.Text = ""; _contrasenaApagado.Password = ""; _avisoApagado.Visibility = Visibility.Collapsed; _notas.Text = ""; _seleccionado.IsChecked = false; EstablecerEstado(false);
+        _imagenGeneracion++;
         _imagenBase64 = ""; _imagenPreview.Source = null;
         CambiarModo(Modo.Nuevo);
+        ActualizarBotonQuitarImagen();
         _nombre.Focus(FocusState.Programmatic);
     }
 
@@ -634,6 +682,7 @@ public sealed class EquipoEditorWindow : Window
         _teamViewerId.IsEnabled = _teamViewerPassword.IsEnabled = editando;
         _usuarioApagado.IsEnabled = _dominioApagado.IsEnabled = _contrasenaApagado.IsEnabled = editando;
         _macDesconocida.IsEnabled = editando;
+        _buscarMac.IsEnabled = editando;
         _elegirImagen.IsEnabled = editando;
         ActualizarBotonQuitarImagen();
         _ip.IsEnabled = editando;

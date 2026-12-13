@@ -49,6 +49,11 @@ internal static class AccentTheme
         button.Resources["ButtonBorderBrushPressed"] = pulsado;
         button.Resources["ButtonForegroundPointerOver"] = texto;
         button.Resources["ButtonForegroundPressed"] = texto;
+        var fondoDeshabilitado = oscuro ? Color.FromArgb(255, 58, 58, 58) : Color.FromArgb(255, 225, 225, 225);
+        var textoDeshabilitado = oscuro ? Color.FromArgb(255, 150, 150, 150) : Color.FromArgb(255, 120, 120, 120);
+        button.Resources["ButtonBackgroundDisabled"] = new SolidColorBrush(fondoDeshabilitado);
+        button.Resources["ButtonBorderBrushDisabled"] = new SolidColorBrush(fondoDeshabilitado);
+        button.Resources["ButtonForegroundDisabled"] = new SolidColorBrush(textoDeshabilitado);
     }
 
     /// <summary>Color de texto que WinUI usa sobre un relleno de acento.</summary>

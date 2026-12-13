@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using System.Net;
 using Windows.UI;
 
 namespace CSIWakeOnLan;
@@ -13,6 +14,7 @@ public sealed partial class MainWindow
     private readonly TextBox _rapidoNombre = new() { PlaceholderText = "Nombre", MinWidth = 100 };
     private readonly TextBox _rapidoIp = new() { PlaceholderText = "Dirección IP", MinWidth = 105 };
     private readonly TextBox _rapidoMac = new() { PlaceholderText = "MAC o XX:XX:XX:XX:XX:XX", MinWidth = 140 };
+    private readonly Button _rapidoBuscarMac = new() { Content = new FontIcon { Glyph = "\uE721", FontSize = 14 }, Width = 34, Height = 32, Padding = new Thickness(0), VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBox _rapidoPuerto = new() { Text = "7", HorizontalTextAlignment = TextAlignment.Center, MaxLength = 5 };
     private readonly TextBox _rapidoNotas = new() { PlaceholderText = "Notas" };
     private readonly ComboBox _rapidoEstado = new() { ItemsSource = new[] { "Apagado", "Encendido" }, SelectedIndex = 0, MinWidth = 95, VerticalAlignment = VerticalAlignment.Center };
@@ -30,22 +32,26 @@ public sealed partial class MainWindow
         contenido.Children.Add(_rapidoPista);
         var fila = new Grid { ColumnSpacing = 12, Padding = new Thickness(7, 4, 7, 4) };
         foreach (var ancho in new[] { new GridLength(48), new GridLength(2, GridUnitType.Star), new GridLength(1.5, GridUnitType.Star),
-            new GridLength(1.5, GridUnitType.Star), new GridLength(65), new GridLength(105), new GridLength(2, GridUnitType.Star), new GridLength(90) })
+            new GridLength(1.5, GridUnitType.Star), new GridLength(38), new GridLength(65), new GridLength(105), new GridLength(2, GridUnitType.Star), new GridLength(90) })
             fila.ColumnDefinitions.Add(new ColumnDefinition { Width = ancho });
         fila.Children.Add(_rapidoSeleccionado);
         Grid.SetColumn(_rapidoNombre, 1); fila.Children.Add(_rapidoNombre);
         Grid.SetColumn(_rapidoIp, 2); fila.Children.Add(_rapidoIp);
         Grid.SetColumn(_rapidoMac, 3); fila.Children.Add(_rapidoMac);
-        Grid.SetColumn(_rapidoPuerto, 4); fila.Children.Add(_rapidoPuerto);
-        Grid.SetColumn(_rapidoEstado, 5); fila.Children.Add(_rapidoEstado);
-        Grid.SetColumn(_rapidoNotas, 6); fila.Children.Add(_rapidoNotas);
-        Grid.SetColumn(_rapidoGuardar, 7); fila.Children.Add(_rapidoGuardar);
+        Grid.SetColumn(_rapidoBuscarMac, 4); fila.Children.Add(_rapidoBuscarMac);
+        Grid.SetColumn(_rapidoPuerto, 5); fila.Children.Add(_rapidoPuerto);
+        Grid.SetColumn(_rapidoEstado, 6); fila.Children.Add(_rapidoEstado);
+        Grid.SetColumn(_rapidoNotas, 7); fila.Children.Add(_rapidoNotas);
+        Grid.SetColumn(_rapidoGuardar, 8); fila.Children.Add(_rapidoGuardar);
         contenido.Children.Add(fila);
         contenido.Children.Add(_rapidoError);
         _altaMasivaPie = new Border { Child = contenido, BorderThickness = new Thickness(0, 1, 0, 0), Visibility = Visibility.Collapsed };
         _altaMasivaPie.KeyDown += AltaMasiva_KeyDown;
         foreach (var campo in new[] { _rapidoNombre, _rapidoIp, _rapidoMac, _rapidoPuerto, _rapidoNotas }) campo.KeyDown += AltaMasiva_KeyDown;
         _rapidoGuardar.Click += (_, _) => GuardarFilaRapida();
+        ToolTipService.SetToolTip(_rapidoBuscarMac, "Buscar la MAC de la IP");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_rapidoBuscarMac, "Buscar MAC de la fila rápida");
+        _rapidoBuscarMac.Click += async (_, _) => await BuscarMacRapidaAsync();
         // La fila rápida va fija al pie de la tabla, no como footer del ListView,
         // para que aparezca visible aunque la lista tenga muchas filas.
         if (EquiposTabla.Child is Grid tabla)
@@ -143,6 +149,41 @@ public sealed partial class MainWindow
                 _rapidoNombre.Focus(FocusState.Programmatic);
         });
         return true;
+    }
+
+    private async Task BuscarMacRapidaAsync()
+    {
+        var ip = _rapidoIp.Text.Trim();
+        if (!IPAddress.TryParse(ip, out _))
+        {
+            _rapidoError.Text = "Escribe una dirección IP válida para buscar la MAC.";
+            _rapidoError.Visibility = Visibility.Visible;
+            _rapidoIp.Focus(FocusState.Programmatic);
+            return;
+        }
+        _rapidoBuscarMac.IsEnabled = false;
+        try
+        {
+            await EquipoService.ComprobarAsync(ip, 1200);
+            var mac = EquipoService.MacDesdeArp(ip);
+            if (MacAddress.EsDesconocida(mac))
+            {
+                _rapidoError.Text = "No se encontró la MAC. Comprueba que el equipo esté encendido y en la misma red.";
+                _rapidoError.Visibility = Visibility.Visible;
+                _rapidoMac.Focus(FocusState.Programmatic);
+                _rapidoMac.SelectAll();
+            }
+            else
+            {
+                _rapidoMac.Text = MacAddress.Normalizar(mac);
+                _rapidoError.Visibility = Visibility.Collapsed;
+                _rapidoMac.Focus(FocusState.Programmatic);
+            }
+        }
+        finally
+        {
+            _rapidoBuscarMac.IsEnabled = true;
+        }
     }
 
     private void RestablecerFilaRapida(bool reiniciarEstado = true)

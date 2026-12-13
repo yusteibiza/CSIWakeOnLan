@@ -466,7 +466,7 @@ void mostrarAyuda(BuildContext context, EstadoApp estado) {
                 ),
                 const _AyudaSeccion(
                   titulo: 'Notificaciones',
-                  texto: 'Avisa cuando un equipo pasa de apagado a encendido o al contrario. Puedes activar solo los encendidos, solo los apagados o ambos. Elige también cada cuánto se revisan todos los servidores: 15, 30 o 60 segundos. Los avisos se generan mientras la aplicación está abierta y cada aviso indica el equipo y el servidor. No hay servicio en segundo plano: con la app cerrada no se generan avisos.',
+                  texto: 'Avisa cuando un equipo pasa de apagado a encendido o al contrario. Puedes activar solo los encendidos, solo los apagados o ambos. Elige también cada cuánto se revisan todos los servidores: 15, 30 o 60 segundos. Los avisos se generan mientras la aplicación está abierta y cada aviso indica el equipo y el servidor. Para evitar ráfagas, no se repite el aviso del mismo equipo en 90 segundos, aunque aparezca en varios servidores. No hay servicio en segundo plano: con la app cerrada no se generan avisos.',
                 ),
                 const _AyudaSeccion(
                   titulo: 'Lista de equipos',
