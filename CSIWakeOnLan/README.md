@@ -272,7 +272,7 @@ El **apagado remoto** sigue este orden:
 ## Agente CSIWakeOnLanAGENT
 
 Aplicación independiente en `../CSIWakeOnLanAGENT` para instalar en los equipos cliente. Se ejecuta como
-**servicio de Windows**, escucha en todas las interfaces de red en el puerto 5060 (configurable; debe coincidir
+**servicio de Windows**, escucha en todas las interfaces de red en el puerto 5055 (configurable; debe coincidir
 con Opciones > Apagado y no es el mismo que el 5055 de la API) y apaga
 el equipo cuando recibe una orden con el token correcto. Su ventana permite cambiar el puerto y el token,
 instalar o desinstalar el servicio, iniciarlo o detenerlo, activarlo al iniciar Windows, desactivarlo y

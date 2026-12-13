@@ -6,7 +6,7 @@ namespace CSIWakeOnLanAGENT;
 /// (que se ejecuta como LocalSystem) y la ventana de configuración lean lo mismo.</summary>
 internal sealed class Configuracion
 {
-    public int Puerto { get; set; } = 5060;
+    public int Puerto { get; set; } = 5055;
     public string Token { get; set; } = "";
 
     public static string Carpeta => Path.Combine(

@@ -16,7 +16,7 @@ public sealed class AppOptions
     public string ApiToken { get; set; } = "";
     public string ApiDireccionExterna { get; set; } = "";
     public bool UsarAgenteApagado { get; set; } = true;
-    public int PuertoAgente { get; set; } = 5060;
+    public int PuertoAgente { get; set; } = 5055;
     public string TokenAgente { get; set; } = "";
     public bool AvisoAgenteLocalMostrado { get; set; }
     public bool MostrarColumnaEncender { get; set; } = true;

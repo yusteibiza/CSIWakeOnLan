@@ -9,7 +9,7 @@ internal sealed class VentanaPrincipal : Form
 {
     private static readonly HttpClient Cliente = new() { Timeout = TimeSpan.FromSeconds(4) };
 
-    private readonly NumericUpDown _puerto = new() { Minimum = 1, Maximum = 65535, Value = 5060, Location = new Point(80, 36), Width = 100 };
+    private readonly NumericUpDown _puerto = new() { Minimum = 1, Maximum = 65535, Value = 5055, Location = new Point(80, 36), Width = 100 };
     private readonly TextBox _token = new() { Location = new Point(14, 96), Width = 380, Height = 30, UseSystemPasswordChar = false };
     private readonly Button _generar = new() { Text = "Generar", Location = new Point(402, 96), Width = 120, Height = 30 };
     private readonly Label _estado = new() { Location = new Point(14, 24), AutoSize = true, Font = new Font("Segoe UI Semibold", 10f) };
@@ -148,7 +148,7 @@ SERVICIO DE WINDOWS
 Los botones sin sentido en el estado actual se muestran en gris: Iniciar cuando ya está en ejecución, Activar cuando ya es automático, Detener cuando está parado, etc.
 
 RED Y SEGURIDAD
-• Puerto: donde escucha el agente. 5060 por defecto. Debe coincidir con CSIWakeOnLan > Opciones > Apagado. Si aquí usas otro puerto (por ejemplo 5055), pon ese mismo allí. Escucha en todas las interfaces del equipo.
+• Puerto: donde escucha el agente. 5055 por defecto. Debe coincidir con CSIWakeOnLan > Opciones > Apagado. Si aquí usas otro puerto (por ejemplo 5060), pon ese mismo allí. Escucha en todas las interfaces del equipo.
 • Token: clave compartida. Debe ser el mismo en CSIWakeOnLan. Sin token no se aceptan órdenes. Generar crea uno nuevo.
 • Permitir en el Firewall: abre el puerto TCP para redes privadas. Si el equipo está en una red pública, cámbiala a privada o crea la regla para todos los perfiles; si no, el puerto queda filtrado.
 • Probar agente: consulta el estado al propio equipo.

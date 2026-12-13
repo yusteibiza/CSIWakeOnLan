@@ -125,7 +125,7 @@ var
   valor: Integer;
   texto: String;
 begin
-  Puerto := 5060;
+  Puerto := 5055;
   Token := NuevoToken;
   texto := ValorParametro('PORT');
   if texto <> '' then

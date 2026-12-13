@@ -23,7 +23,7 @@ Si Inno Setup no está en el registro, indica la ruta del compilador:
 ## Qué hace el instalador
 
 - Copia el agente a `C:\Program Files\CSIWakeOnLanAGENT`.
-- Pide **puerto** (5060 por defecto) y **token** (generado; se puede cambiar).
+- Pide **puerto** (5055 por defecto) y **token** (generado; se puede cambiar).
 - Escribe `C:\ProgramData\CSIWakeOnLanAGENT\agente.json`.
 - Crea el servicio `CSIWakeOnLanAGENT` en modo automático y lo inicia.
 - Abre el puerto TCP en el Firewall para redes privadas.
@@ -34,7 +34,7 @@ Si Inno Setup no está en el registro, indica la ruta del compilador:
 ## Instalación silenciosa
 
 ```powershell
-.\CSIWakeOnLanAGENT-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /PORT=5060 /TOKEN=MiTokenLargo123
+.\CSIWakeOnLanAGENT-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /PORT=5055 /TOKEN=MiTokenLargo123
 ```
 
 ## Notas

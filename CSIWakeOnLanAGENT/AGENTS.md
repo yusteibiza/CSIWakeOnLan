@@ -44,7 +44,7 @@ dotnet publish -c Release -r win-x64 --self-contained true   # opcional, para co
 ## Servicio y datos
 
 - Nombre del servicio: `CSIWakeOnLanAGENT`. Inicio automático por defecto.
-- Puerto por defecto: **5060**. Token obligatorio (mínimo 8 caracteres en la ventana).
+- Puerto por defecto: **5055**. Token obligatorio (mínimo 8 caracteres en la ventana).
 - Endpoints: `GET /estado`, `POST /apagar`; cabecera `X-Api-Key` o `Authorization: Bearer`.
 - El apagado real usa `shutdown.exe /s /f /t 2`; con `--simular` no se ejecuta.
 - La ventana requiere administrador para instalar/desinstalar y para escribir en ProgramData.
@@ -64,7 +64,7 @@ dotnet publish -c Release -r win-x64 --self-contained true   # opcional, para co
 - Instala en `{autopf}\CSIWakeOnLanAGENT`, pide puerto y token, escribe `agente.json`, crea el servicio
   automático, abre el puerto TCP en el Firewall, deja `token.txt` y crea accesos en el menú Inicio.
 - Desinstalación: para/elimina el servicio, borra la regla del Firewall y `%PROGRAMDATA%\CSIWakeOnLanAGENT`.
-- Silencioso: `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /PORT=5060 /TOKEN=...`.
+- Silencioso: `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /PORT=5055 /TOKEN=...`.
 
 ## Pruebas
 

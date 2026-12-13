@@ -37,14 +37,14 @@ Para volver a generarlo:
 Instalación silenciosa:
 
 ```powershell
-.\CSIWakeOnLanAGENT-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /PORT=5060 /TOKEN=MiTokenLargo123
+.\CSIWakeOnLanAGENT-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /PORT=5055 /TOKEN=MiTokenLargo123
 ```
 
 ## Instalar
 
 1. Copia la aplicación al equipo (por ejemplo, `C:\Program Files\CSIWakeOnLanAGENT`).
 2. Ejecuta `CSIWakeOnLanAGENT.exe`. Pedirá permisos de administrador.
-3. Revisa el **puerto** (5060 por defecto) y el **token** (puedes generarlo con el botón). El agente
+3. Revisa el **puerto** (5055 por defecto) y el **token** (puedes generarlo con el botón). El agente
    escucha en todas las interfaces de red del equipo.
 4. Pulsa **Permitir en el Firewall** y después **Instalar servicio**. El servicio se instala,
    se configura como automático y se inicia.
@@ -71,7 +71,7 @@ funcionando.
 
 ```json
 {
-  "Puerto": 5060,
+  "Puerto": 5055,
   "Token": "cadena-larga-y-aleatoria"
 }
 ```

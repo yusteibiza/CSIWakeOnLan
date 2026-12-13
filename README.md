@@ -13,7 +13,7 @@ El equipo donde se ejecuta CSIWakeOnLan es el **servidor**: no se puede encender
 ## Cómo funciona
 
 - **CSIWakeOnLan** guarda la lista de equipos, enciende por Wake-on-LAN y apaga por el agente o por WMI. Mientras está abierto (o en la bandeja) atiende la API del móvil en el puerto **5055**.
-- **CSIWakeOnLanAGENT** escucha órdenes de apagado por HTTP en el puerto **5060** (configurable) con un token compartido. Se instala como servicio y funciona aunque la ventana esté cerrada.
+- **CSIWakeOnLanAGENT** escucha órdenes de apagado por HTTP en el puerto **5055** (configurable) con un token compartido. Se instala como servicio y funciona aunque la ventana esté cerrada.
 - **CSIWakeOnLanMovil** solo lee, enciende, apaga y comprueba. Se conecta a la API del servidor con la dirección y el token de **Opciones > API**.
 
 ## Compilación
@@ -64,7 +64,7 @@ cd CSIWakeOnLanMovil; flutter build apk --release
 
 - Lista `.jeq`, opciones y tamaños de ventana: `%LOCALAPPDATA%\CSIWakeOnLan`.
 - API del móvil: puerto **5055** por defecto, token en **Opciones > API**, cabecera `X-Api-Key`.
-- Agente: puerto **5060** por defecto y token en **Opciones > Apagado** y en la ventana del agente. Ambos deben coincidir.
+- Agente: puerto **5055** por defecto y token en **Opciones > Apagado** y en la ventana del agente. Ambos deben coincidir.
 - El agente no se expone a Internet: lo alcanza el servidor dentro de la red local.
 - La API solo responde mientras CSIWakeOnLan está abierto o en la bandeja; no es un servicio de Windows.
 

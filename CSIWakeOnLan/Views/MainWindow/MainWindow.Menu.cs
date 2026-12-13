@@ -467,7 +467,7 @@ public sealed partial class MainWindow
         var puertoAgente = new NumberBox
         {
             Header = "Puerto del agente",
-            Value = Math.Clamp(_opciones.PuertoAgente is >= 1 and <= 65535 ? _opciones.PuertoAgente : 5060, 1, 65535),
+            Value = Math.Clamp(_opciones.PuertoAgente is >= 1 and <= 65535 ? _opciones.PuertoAgente : 5055, 1, 65535),
             Minimum = 1,
             Maximum = 65535,
             SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Inline
@@ -715,7 +715,7 @@ public sealed partial class MainWindow
         pestanas.TabItems.Add(Pestana("Apagado", "\uE7E8", Seccion("\uE7E8", "Apagado remoto",
             "Elige cómo se envían las órdenes de apagado a los equipos.",
             [("Usar CSIWakeOnLanAGENT", "Si está instalado en el equipo, la orden se envía al agente por HTTP y este apaga el equipo como servicio. No necesitas credenciales WMI. Si el agente no responde, se usa WMI con los datos de la ficha."),
-             ("Puerto del agente", "Puerto en el que escucha CSIWakeOnLanAGENT en cada equipo. El valor por defecto es 5060 y debe coincidir con el configurado en el agente. Si en el agente usas otro puerto (por ejemplo 5055), pon aquí ese mismo."),
+             ("Puerto del agente", "Puerto en el que escucha CSIWakeOnLanAGENT en cada equipo. El valor por defecto es 5055 y debe coincidir con el configurado en el agente. Si en el agente usas otro puerto (por ejemplo 5060), pon aquí ese mismo."),
              ("Token del agente", "Clave compartida con el agente. Sin token no se intenta el agente y se pasa directamente a WMI. Debe ser el mismo en todos los equipos que tengan el agente instalado.")],
             usarAgente, puertoAgente, tokenAgente,
             new TextBlock { Text = "Instala CSIWakeOnLanAGENT en cada equipo cliente, configura en él el mismo puerto y token, y pulsa Instalar servicio. El agente escucha en todas las interfaces de red y solo acepta órdenes con el token.", TextWrapping = TextWrapping.Wrap, Opacity = .75 })));
@@ -848,7 +848,7 @@ public sealed partial class MainWindow
         _opciones.ApiToken = apiToken.Text.Trim();
         _opciones.ApiDireccionExterna = apiExterna.Text.Trim();
         _opciones.UsarAgenteApagado = usarAgente.IsChecked.GetValueOrDefault();
-        _opciones.PuertoAgente = double.IsFinite(puertoAgente.Value) ? Math.Clamp((int)puertoAgente.Value, 1, 65535) : 5060;
+        _opciones.PuertoAgente = double.IsFinite(puertoAgente.Value) ? Math.Clamp((int)puertoAgente.Value, 1, 65535) : 5055;
         _opciones.TokenAgente = tokenAgente.Text.Trim();
         _opciones.ClienteSsh = ssh.Text; _opciones.ClienteTelnet = telnet.Text; _opciones.ClienteFtp = ftp.Text;
         _opciones.ParamSsh = pSsh.Text; _opciones.ParamTelnet = pTelnet.Text; _opciones.ParamFtp = pFtp.Text;
