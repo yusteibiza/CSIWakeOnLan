@@ -32,14 +32,14 @@ flutter test integration_test/ui_test.dart -d <dispositivo>
 ## Arquitectura
 
 - `lib/main.dart`: `MaterialApp`, tema claro/oscuro/sistema y pantalla inicial (servidores si no hay ninguno, equipos si hay servidor activo).
-- `lib/estado.dart`: `EstadoApp` (`ChangeNotifier`) con la lista de servidores, servidor activo, tema (0 sistema, 1 claro, 2 oscuro), índice de color de énfasis, orden por defecto de la lista, escala de texto, favoritos y preferencias de notificaciones. Persiste con `shared_preferences`. Aquí están la paleta `acentos` (4 columnas de 4 colores) y `construirTema`.
+- `lib/estado.dart`: `EstadoApp` (`ChangeNotifier`) con la lista de servidores, servidor activo, tema (0 sistema, 1 claro, 2 oscuro), índice de color de énfasis, orden por defecto de la lista, escala de texto, favoritos, intervalos de actualización/avisos y preferencias de notificaciones. Persiste con `shared_preferences`. Aquí están la paleta `acentos` (4 columnas de 4 colores) y `construirTema`.
 - `lib/notificaciones.dart`: notificaciones locales de Android con `flutter_local_notifications`, canal «Estado de los equipos», permiso en Android 13+ y método para mostrar avisos.
 - `lib/api.dart`: `ApiCliente` con `http`, cabecera `X-Api-Key`, tiempo de espera de 8 s para GET y 35 s para acciones (el apagado por WMI puede tardar), y mensajes de error en español.
 - `lib/modelos.dart`: `Servidor` (normaliza la URL), `EquipoApi`, `RespuestaLista`.
-- `lib/pantallas/equipos.dart`: lista con buscador redondeado, filtros Todos/Favoritos/Encendidos/Apagados, orden (por defecto el de Ajustes), acciones por equipo con Encender/Apagar en gris según el estado, etiqueta Servidor en el equipo protegido, detalle en hoja casi completa con la imagen fija arriba (ampliable con pellizco) y el contenido desplazable debajo, sondeo cada 5 s y refresco al volver a primer plano.
-- `lib/vigilancia.dart`: consulta todos los servidores configurados cada 15 s mientras la aplicación está abierta y lanza avisos de encendido/apagado indicando el servidor del equipo.
+- `lib/pantallas/equipos.dart`: lista con buscador redondeado, filtros Todos/Favoritos/Encendidos/Apagados, orden (por defecto el de Ajustes), acciones por equipo con Encender/Apagar en gris según el estado, etiqueta Servidor en el equipo protegido, detalle en hoja casi completa con la imagen fija arriba (ampliable con pellizco) y el contenido desplazable debajo, sondeo según Ajustes (5-60 s) y refresco al volver a primer plano.
+- `lib/vigilancia.dart`: consulta todos los servidores configurados según Ajustes (15-60 s) mientras la aplicación está abierta y lanza avisos de encendido/apagado indicando el servidor del equipo.
 - `lib/pantallas/servidores.dart`: alta, edición, duplicado, borrado, prueba de conexión y cambio de servidor. El formulario es una pantalla completa con la barra superior fija; pide la dirección y el puerto por separado y los combina al guardar (5055 por defecto). Probar muestra el resultado en un aviso dentro de la pantalla.
-- `lib/pantallas/ajustes.dart`: tema, color de énfasis (cuadrícula de 4 columnas por 4 filas), tamaño de letra, orden por defecto, avisos de encendido/apagado y datos de la app.
+- `lib/pantallas/ajustes.dart`: tema, color de énfasis (cuadrícula de 4 columnas por 4 filas), tamaño de letra, orden por defecto, intervalos de lista/avisos, avisos de encendido/apagado y datos de la app.
 - `integration_test/`: `api_test.dart` (API real) y `ui_test.dart` (interfaz con datos reales).
 
 ## API

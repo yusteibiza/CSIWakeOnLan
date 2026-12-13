@@ -34,6 +34,7 @@ class _EquiposPantallaState extends State<EquiposPantalla> with WidgetsBindingOb
   String? _error;
   int _generacion = 0;
   _FiltroLista _filtro = _FiltroLista.todos;
+  int _intervaloTimer = 5;
   Servidor? _servidor;
 
   EstadoApp get _estado => widget.estado;
@@ -51,6 +52,10 @@ class _EquiposPantallaState extends State<EquiposPantalla> with WidgetsBindingOb
 
   void _alCambiarEstado() {
     if (!mounted) return;
+    if (_estado.intervaloLista != _intervaloTimer) {
+      _arrancar();
+      return;
+    }
     final servidor = _estado.servidorActivo;
     if (servidor != null && !_mismoServidor(servidor, _servidor)) {
       _cambiarServidor(servidor);
@@ -89,8 +94,9 @@ class _EquiposPantallaState extends State<EquiposPantalla> with WidgetsBindingOb
 
   void _arrancar() {
     _temporizador?.cancel();
+    _intervaloTimer = _estado.intervaloLista;
     _cargar();
-    _temporizador = Timer.periodic(const Duration(seconds: 5), (_) => _cargar(silencioso: true));
+    _temporizador = Timer.periodic(Duration(seconds: _intervaloTimer), (_) => _cargar(silencioso: true));
   }
 
   @override

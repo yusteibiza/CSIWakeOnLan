@@ -46,10 +46,12 @@ public sealed partial class MainWindow
         var token = cancelacion.Token;
         try
         {
-            var equipos = _equipos.ToArray();
+            // Los equipos apagados se comprueban primero (es el caso habitual al encender uno)
+            // y el sondeo en tiempo real usa más concurrencia y menos espera que el ping manual.
+            var equipos = _equipos.OrderBy(e => e.Estado).ToArray();
             var resultados = new (Equipo? Equipo, bool Estado)[equipos.Length];
-            var timeout = Math.Max(200, _opciones.VelocidadPing);
-            var paralelo = Math.Clamp(equipos.Length, 1, 16);
+            var timeout = Math.Clamp(_opciones.VelocidadPing, 200, 1000);
+            var paralelo = Math.Clamp(equipos.Length, 1, 32);
             using var semaforo = new SemaphoreSlim(paralelo);
 
             var tareas = new Task[equipos.Length];

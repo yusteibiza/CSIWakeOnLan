@@ -12,6 +12,7 @@ import 'notificaciones.dart';
 class VigilanciaNotificaciones with WidgetsBindingObserver {
   VigilanciaNotificaciones._(this._estado) {
     WidgetsBinding.instance.addObserver(this);
+    _estado.addListener(_alCambiarEstado);
     _arrancar();
   }
 
@@ -21,14 +22,20 @@ class VigilanciaNotificaciones with WidgetsBindingObserver {
   final Map<String, Map<int, bool>> _anteriores = {};
   Timer? _temporizador;
   bool _consultando = false;
+  int _intervaloActual = 15;
 
   static void iniciar(EstadoApp estado) {
     _instancia ??= VigilanciaNotificaciones._(estado);
   }
 
+  void _alCambiarEstado() {
+    if (_estado.intervaloAvisos != _intervaloActual) _arrancar();
+  }
+
   void _arrancar() {
     _temporizador?.cancel();
-    _temporizador = Timer.periodic(const Duration(seconds: 15), (_) => _consultar());
+    _intervaloActual = _estado.intervaloAvisos;
+    _temporizador = Timer.periodic(Duration(seconds: _intervaloActual), (_) => _consultar());
     _consultar();
   }
 

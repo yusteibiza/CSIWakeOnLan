@@ -54,6 +54,12 @@ class AjustesPantalla extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               _Seccion(
+                titulo: 'Actualización de la lista',
+                descripcion: 'Cada cuánto se consulta el servidor para actualizar los equipos.',
+                hijo: _SelectorIntervaloLista(estado: estado),
+              ),
+              const SizedBox(height: 14),
+              _Seccion(
                 titulo: 'Notificaciones',
                 descripcion: 'Avisa cuando un equipo se enciende o se apaga.',
                 hijo: _SelectorNotificaciones(estado: estado),
@@ -257,6 +263,31 @@ class _SelectorOrden extends StatelessWidget {
   }
 }
 
+class _SelectorIntervaloLista extends StatelessWidget {
+  const _SelectorIntervaloLista({required this.estado});
+  final EstadoApp estado;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final segundos in intervalosLista)
+            ChoiceChip(
+              label: Text('$segundos s'),
+              selected: estado.intervaloLista == segundos,
+              onSelected: (_) => estado.cambiarIntervaloLista(segundos),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _SelectorNotificaciones extends StatelessWidget {
   const _SelectorNotificaciones({required this.estado});
   final EstadoApp estado;
@@ -301,8 +332,28 @@ class _SelectorNotificaciones extends StatelessWidget {
           value: estado.notificarApagados,
           onChanged: (valor) => _cambiar(context, false, valor),
         ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Text('Revisar todos los servidores cada:', style: tema.textTheme.labelLarge),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            for (final segundos in intervalosAvisos)
+              ChoiceChip(
+                label: Text('$segundos s'),
+                selected: estado.intervaloAvisos == segundos,
+                onSelected: (_) => estado.cambiarIntervaloAvisos(segundos),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
         Text(
-          'Se vigilan todos los servidores configurados cada 15 segundos mientras la aplicación está abierta.',
+          'Se vigilan todos los servidores configurados cada ${estado.intervaloAvisos} segundos mientras la aplicación está abierta.',
           style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
         ),
       ],
@@ -410,8 +461,12 @@ void mostrarAyuda(BuildContext context, EstadoApp estado) {
                   texto: 'En Ajustes eliges cómo se ordena la lista al abrirla: nombre, dirección IP o encendidos primero. El botón de ordenar de la lista lo cambia al momento y se recuerda.',
                 ),
                 const _AyudaSeccion(
+                  titulo: 'Actualización de la lista',
+                  texto: 'Elige cada cuánto se consulta el servidor para actualizar la lista mientras la aplicación está abierta: 5, 10, 15, 30 o 60 segundos. Consultar cada 5 segundos gasta algo más de batería; 30 o 60 segundos es más suave. La consulta solo lee la lista del servidor, no hace ping a cada equipo.',
+                ),
+                const _AyudaSeccion(
                   titulo: 'Notificaciones',
-                  texto: 'Avisa cuando un equipo pasa de apagado a encendido o al contrario. Puedes activar solo los encendidos, solo los apagados o ambos. Se vigilan todos los servidores configurados cada 15 segundos mientras la aplicación está abierta y cada aviso indica el equipo y el servidor. No hay servicio en segundo plano.',
+                  texto: 'Avisa cuando un equipo pasa de apagado a encendido o al contrario. Puedes activar solo los encendidos, solo los apagados o ambos. Elige también cada cuánto se revisan todos los servidores: 15, 30 o 60 segundos. Los avisos se generan mientras la aplicación está abierta y cada aviso indica el equipo y el servidor. No hay servicio en segundo plano: con la app cerrada no se generan avisos.',
                 ),
                 const _AyudaSeccion(
                   titulo: 'Lista de equipos',

@@ -33,6 +33,12 @@ const List<Acento> acentos = [
 
 const List<double> escalasTexto = [0.9, 1.0, 1.15, 1.3];
 
+/// Segundos entre consultas a la lista visible.
+const List<int> intervalosLista = [5, 10, 15, 30, 60];
+
+/// Segundos entre revisiones de todos los servidores para los avisos.
+const List<int> intervalosAvisos = [15, 30, 60];
+
 /// Órdenes disponibles para la lista de equipos.
 const List<String> nombresOrden = ['Nombre', 'Dirección IP', 'Encendidos primero'];
 
@@ -43,6 +49,8 @@ class EstadoApp extends ChangeNotifier {
   int tema = 0;
   int acento = 1;
   int orden = 0;
+  int intervaloLista = 5;
+  int intervaloAvisos = 15;
   bool notificarEncendidos = false;
   bool notificarApagados = false;
   double escala = 1.0;
@@ -83,6 +91,10 @@ class EstadoApp extends ChangeNotifier {
       ..addAll(_prefs!.getStringList('favoritos') ?? const []);
     notificarEncendidos = _prefs!.getBool('notificarEncendidos') ?? false;
     notificarApagados = _prefs!.getBool('notificarApagados') ?? false;
+    intervaloLista = _prefs!.getInt('intervaloLista') ?? 5;
+    if (!intervalosLista.contains(intervaloLista)) intervaloLista = 5;
+    intervaloAvisos = _prefs!.getInt('intervaloAvisos') ?? 15;
+    if (!intervalosAvisos.contains(intervaloAvisos)) intervaloAvisos = 15;
     if (servidores.isNotEmpty && (activoId == null || servidores.every((s) => s.id != activoId))) {
       activoId = servidores.first.id;
     }
@@ -160,6 +172,18 @@ class EstadoApp extends ChangeNotifier {
   Future<void> cambiarOrden(int valor) async {
     orden = valor;
     await _prefs?.setInt('orden', valor);
+    notifyListeners();
+  }
+
+  Future<void> cambiarIntervaloLista(int valor) async {
+    intervaloLista = valor;
+    await _prefs?.setInt('intervaloLista', valor);
+    notifyListeners();
+  }
+
+  Future<void> cambiarIntervaloAvisos(int valor) async {
+    intervaloAvisos = valor;
+    await _prefs?.setInt('intervaloAvisos', valor);
     notifyListeners();
   }
 

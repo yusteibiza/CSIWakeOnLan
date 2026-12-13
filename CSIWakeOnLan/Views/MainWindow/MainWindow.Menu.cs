@@ -695,7 +695,7 @@ public sealed partial class MainWindow
         pestanas.TabItems.Add(Pestana("Tiempo real", "\uE823", Seccion("\uE823", "Estado en tiempo real",
             "Mantén actualizado el estado de los equipos sin bloquear la interfaz.",
             [("Actualizar el estado en tiempo real", "Comprueba cada cierto tiempo si los equipos responden. El panel de control, la vista rápida y la tabla se actualizan solos; las comprobaciones se hacen en segundo plano para que la ventana siga respondiendo."),
-             ("Intervalo de actualización", "Segundos entre comprobaciones. Un intervalo corto mantiene los datos más al día pero genera más tráfico de red. El mínimo son 5 segundos.")],
+             ("Intervalo de actualización", "Segundos entre comprobaciones. Un intervalo corto mantiene los datos más al día pero genera más tráfico de red. El mínimo son 5 segundos. El sondeo comprueba primero los equipos apagados y hace hasta 32 comprobaciones a la vez; en tiempo real espera como máximo 1 segundo por equipo.")],
             tiempoReal, intervaloActualizacion)));
         pestanas.TabItems.Add(Pestana("API", "\uE968", Seccion("\uE968", "API para el móvil",
             "Permite que la aplicación móvil consulte los equipos y envíe órdenes de encendido y apagado mientras CSIWakeOnLan esté abierto o en la bandeja del sistema.",

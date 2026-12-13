@@ -168,6 +168,13 @@ móvil debes escribir la URL completa.
 - Puerto del agente: **5055** por defecto; debe coincidir con el del agente.
 - Si no hay agente, WMI usa el usuario, dominio y contraseña de la ficha del equipo.
 
+### Servidor: Opciones > Inicio
+
+- **Actualizar el estado en tiempo real**: activa el sondeo periódico de todos los equipos.
+- **Intervalo de actualización**: segundos entre comprobaciones (5 a 3600; 30 por defecto). Bajarlo
+  detecta antes los encendidos, pero hace más pings y consume más CPU; con 100 equipos, 10-15 s es
+  un buen equilibrio. El sondeo comprueba antes los equipos apagados y usa hasta 32 comprobaciones a la vez.
+
 ### Agente
 
 - Puerto y token deben coincidir con **Opciones > Apagado**.
@@ -181,8 +188,10 @@ móvil debes escribir la URL completa.
 - Tema sistema/claro/oscuro, color de énfasis y tamaño de letra.
 - Orden por defecto de la lista.
 - Avisos de encendido y apagado; se pide permiso de notificaciones en Android 13+.
-- Los avisos vigilan todos los servidores configurados cada 15 segundos mientras la app está abierta.
-  No hay servicio en segundo plano: con la app cerrada no se generan avisos.
+- Puedes elegir cada cuánto se actualiza la lista (5, 10, 15, 30 o 60 s) y cada cuánto se revisan
+  todos los servidores para los avisos (15, 30 o 60 s).
+- Los avisos vigilan todos los servidores configurados mientras la app está abierta y no hay servicio
+  en segundo plano: con la app cerrada no se generan avisos.
 
 ## Uso
 
