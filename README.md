@@ -190,8 +190,14 @@ móvil debes escribir la URL completa.
 - Avisos de encendido y apagado; se pide permiso de notificaciones en Android 13+.
 - Puedes elegir cada cuánto se actualiza la lista (5, 10, 15, 30 o 60 s) y cada cuánto se revisan
   todos los servidores para los avisos (15, 30 o 60 s).
-- Los avisos vigilan todos los servidores configurados mientras la app está abierta y no hay servicio
-  en segundo plano: con la app cerrada no se generan avisos.
+- Los avisos vigilan todos los servidores configurados, también con la app cerrada o en segundo
+  plano. Android mantiene un servicio en primer plano con una notificación fija y un wake lock
+  mientras la vigilancia está activa. La notificación fija solo aparece con la app en segundo plano:
+  al abrir la app desaparece y, si desactivas los dos avisos, el servicio se cierra. Para la pantalla
+  apagada, permite la exención de batería que ofrece Ajustes; en Xiaomi/HyperOS activa también el
+  inicio automático.
+- El aviso suena con el tono de notificaciones de Android, salvo que el móvil esté en silencio o en
+  modo No molestar.
 
 ## Uso
 
@@ -199,6 +205,11 @@ móvil debes escribir la URL completa.
 
 - **Ver equipos** para la tabla; **Panel de control** para las métricas y acciones rápidas.
 - Encender, apagar o comprobar un equipo desde la columna Acción.
+- Al encender, CSIWakeOnLan comprueba solo ese equipo cada 2 segundos durante un máximo de 2
+  minutos, sin esperar al sondeo general. En cuanto responde, lo marca encendido y publica el
+  cambio para el móvil. También se aplica al encender desde el móvil o desde una programación.
+- Al enviar una orden de apagado, el equipo sigue mostrándose encendido hasta que el ping confirma
+  el apagado real. Así no hay un falso apagado seguido de encendido ni avisos engañosos en el móvil.
 - Selección múltiple para operaciones por lotes.
 - El equipo servidor está protegido: sus acciones están en gris.
 - La API solo responde con la aplicación abierta o en la bandeja.
@@ -398,8 +409,19 @@ reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" /v Loca
 **No llegan las notificaciones**
 
 - Actívalas en **Ajustes > Notificaciones** y acepta el permiso de Android.
-- La app debe estar abierta; no hay servicio en segundo plano.
-- Se revisan todos los servidores cada 15 segundos.
+- La app mantiene un servicio en primer plano con una notificación fija; los avisos llegan también
+  con la app cerrada. El servicio usa un wake lock y necesita que la app esté exenta de la
+  optimización de batería: pulsa **Permitir avisos con la pantalla apagada** en Ajustes. En
+  Xiaomi/HyperOS permite también el inicio automático.
+- Se revisan todos los servidores cada 15 segundos (o el intervalo elegido).
+
+**Llega la notificación pero no suena**
+
+- El aviso usa el canal **Estado de los equipos**, con importancia alta y el tono de notificaciones
+  de Android. Comprueba el volumen de notificaciones y que el móvil no esté en silencio o en
+  **No molestar**.
+- La notificación fija **CSIWakeOnLan vigila tus equipos** es del servicio en segundo plano y suena
+  en silencio a propósito; no es un aviso de cambio de estado.
 
 **La geolocalización falla o no es exacta**
 

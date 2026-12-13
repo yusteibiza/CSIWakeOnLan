@@ -1,118 +1,57 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 
-import 'api.dart';
 import 'estado.dart';
-import 'modelos.dart';
-import 'notificaciones.dart';
+import 'servicio_segundo_plano.dart';
 
-/// Consulta todos los servidores configurados mientras la aplicación está
-/// abierta y avisa cuando un equipo cambia de estado.
+/// Mantiene activo el servicio de vigilancia de Android cuando hay avisos
+/// configurados, algún servidor guardado y la aplicación no está a la vista.
+///
+/// Mientras la app está abierta no hace falta el servicio: la lista se
+/// actualiza sola. Al pasar a segundo plano se arranca el servicio nativo para
+/// seguir recibiendo avisos. Si se desactivan los dos avisos, se detiene.
 class VigilanciaNotificaciones with WidgetsBindingObserver {
   VigilanciaNotificaciones._(this._estado) {
     WidgetsBinding.instance.addObserver(this);
-    _estado.addListener(_alCambiarEstado);
-    _arrancar();
+    _estado.addListener(_sincronizar);
+    _sincronizar(forzar: true);
   }
 
   static VigilanciaNotificaciones? _instancia;
 
   final EstadoApp _estado;
-  final Map<String, Map<int, bool>> _anteriores = {};
-  final Map<String, DateTime> _ultimosAvisos = {};
-  static const Duration _esperaAviso = Duration(seconds: 90);
-  Timer? _temporizador;
-  bool _consultando = false;
-  int _intervaloActual = 15;
+  bool? _ultimoActivo;
+  int? _ultimoIntervalo;
+  bool _enPrimerPlano = true;
 
   static void iniciar(EstadoApp estado) {
     _instancia ??= VigilanciaNotificaciones._(estado);
   }
 
-  void _alCambiarEstado() {
-    if (_estado.intervaloAvisos != _intervaloActual) _arrancar();
-  }
+  bool get _debeVigilar =>
+      _estado.servidores.isNotEmpty &&
+      (_estado.notificarEncendidos || _estado.notificarApagados);
 
-  void _arrancar() {
-    _temporizador?.cancel();
-    _intervaloActual = _estado.intervaloAvisos;
-    _temporizador = Timer.periodic(Duration(seconds: _intervaloActual), (_) => _consultar());
-    _consultar();
+  bool get _debeCorrer => _debeVigilar && !_enPrimerPlano;
+
+  void _sincronizar({bool forzar = false}) {
+    final activo = _debeCorrer;
+    final intervalo = _estado.intervaloAvisos;
+    if (!forzar && activo == _ultimoActivo && intervalo == _ultimoIntervalo) {
+      return;
+    }
+    _ultimoActivo = activo;
+    _ultimoIntervalo = intervalo;
+    ServicioSegundoPlano.sincronizar(activo: activo, intervalo: intervalo);
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _arrancar();
-    } else if (state == AppLifecycleState.paused) {
-      _temporizador?.cancel();
+      _enPrimerPlano = true;
+      _sincronizar(forzar: true);
+    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _enPrimerPlano = false;
+      _sincronizar(forzar: true);
     }
   }
-
-  Future<void> _consultar() async {
-    if (_consultando) return;
-    if (!_estado.notificarEncendidos && !_estado.notificarApagados) return;
-    final servidores = List.of(_estado.servidores);
-    final vigentes = servidores.map((s) => s.id).toSet();
-    _anteriores.removeWhere((id, _) => !vigentes.contains(id));
-    _consultando = true;
-    try {
-      for (final servidor in servidores) {
-        try {
-          final lista = await ApiCliente(servidor: servidor).equipos();
-          _comparar(servidor, lista.equipos);
-        } on ApiException {
-          // Sin conexión: se conserva el último estado conocido.
-        }
-      }
-    } finally {
-      _consultando = false;
-    }
-  }
-
-  void _comparar(Servidor servidor, List<EquipoApi> equipos) {
-    final anteriores = _anteriores[servidor.id];
-    final ahora = DateTime.now();
-    _ultimosAvisos.removeWhere((_, hora) => ahora.difference(hora) > const Duration(minutes: 10));
-    if (anteriores != null) {
-      for (final equipo in equipos) {
-        final antes = anteriores[equipo.id];
-        if (antes == null || antes == equipo.estado) continue;
-        final clave = _huella(equipo);
-        if (equipo.estado && _estado.notificarEncendidos) {
-          if (!_puedeAvisar(clave, ahora)) continue;
-          Notificaciones.mostrar(
-            id: _id(servidor, equipo),
-            titulo: 'Equipo encendido',
-            cuerpo: '${equipo.nombre} (${equipo.ip}) se ha encendido en ${servidor.nombre}.',
-          );
-        } else if (!equipo.estado && _estado.notificarApagados) {
-          if (!_puedeAvisar(clave, ahora)) continue;
-          Notificaciones.mostrar(
-            id: _id(servidor, equipo),
-            titulo: 'Equipo apagado',
-            cuerpo: '${equipo.nombre} (${equipo.ip}) se ha apagado en ${servidor.nombre}.',
-          );
-        }
-      }
-    }
-    _anteriores[servidor.id] = {for (final equipo in equipos) equipo.id: equipo.estado};
-  }
-
-  bool _puedeAvisar(String clave, DateTime ahora) {
-    final ultimo = _ultimosAvisos[clave];
-    if (ultimo != null && ahora.difference(ultimo) < _esperaAviso) return false;
-    _ultimosAvisos[clave] = ahora;
-    return true;
-  }
-
-  String _huella(EquipoApi equipo) {
-    if (!equipo.macDesconocida && equipo.mac.trim().isNotEmpty) {
-      return 'mac:${equipo.mac.trim().toUpperCase()}';
-    }
-    return 'ip:${equipo.ip}|${equipo.nombre.toLowerCase()}';
-  }
-
-  int _id(Servidor servidor, EquipoApi equipo) => Object.hash(servidor.id, equipo.id) & 0x7fffffff;
 }

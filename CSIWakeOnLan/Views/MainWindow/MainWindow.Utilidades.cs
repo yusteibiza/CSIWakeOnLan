@@ -528,6 +528,7 @@ public sealed partial class MainWindow
                     try
                     {
                         await EquipoService.EncenderAsync(equipo);
+                        VigilarEncendido(equipo);
                         RegistrarHistorial($"Programación: encendido enviado a {equipo.Nombre}");
                         equipo.ProgramacionActiva = false;
                         refrescar = true;
@@ -549,6 +550,7 @@ public sealed partial class MainWindow
                 try
                 {
                     await EquipoService.EncenderAsync(equipo);
+                    VigilarEncendido(equipo);
                     RegistrarHistorial($"Programación: encendido enviado a {equipo.Nombre}");
                 }
                 catch (Exception ex)

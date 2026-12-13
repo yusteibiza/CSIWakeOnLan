@@ -80,19 +80,15 @@ public sealed partial class MainWindow : Window
         ApiService.Encender = async equipo =>
         {
             await EquipoService.EncenderAsync(equipo.Ip, equipo.Mac, equipo.Puerto);
+            VigilarEncendido(equipo.Id, equipo.Ip);
             return "Paquete de encendido enviado.";
         };
         ApiService.Apagar = async equipo =>
         {
             await ApagarService.ApagarAsync(equipo.Ip, equipo.UsuarioApagado, equipo.DominioApagado, equipo.ContrasenaApagado,
                 _opciones.UsarAgenteApagado, _opciones.PuertoAgente, _opciones.TokenAgente);
-            await EnUiAsync(() =>
-            {
-                var actual = _equipos.FirstOrDefault(x => x.ID == equipo.Id);
-                if (actual is null) return;
-                actual.Estado = false;
-                Actualizar();
-            });
+            // No se marca apagado aquí: el equipo sigue encendido hasta que el ping
+            // confirma el apagado. Así no hay un falso apagado seguido de encendido.
             return "Orden de apagado enviada.";
         };
         ApiService.Comprobar = async equipo =>
@@ -157,7 +153,7 @@ public sealed partial class MainWindow : Window
             () => VerProgramaciones_Click(this, new RoutedEventArgs()),
             () => Terminar_Click(this, new RoutedEventArgs()));
         BandejaSistema.Actualizar(_opciones.MinimizarABandeja);
-        Closed += (_, _) => BandejaSistema.Cerrar();
+        Closed += (_, _) => { CancelarVigilanciasEncendido(); BandejaSistema.Cerrar(); };
     }
 
     private void Actualizar(bool conservarIndiceSeleccionado = false)
@@ -467,9 +463,9 @@ public sealed partial class MainWindow : Window
         Agregar("Instrumentos", "Abre SSH, Telnet, HTTP, FTP, RDP o TeamViewer usando la configuración de Opciones y los datos del equipo.");
         Agregar("TeamViewer", "Si TeamViewer está instalado en este equipo, el botón TeamViewer aparece en Instrumentos. La ficha del equipo permite guardar su ID y contraseña: al pulsar el botón se abre TeamViewer con ese ID y la contraseña. La contraseña se guarda cifrada con DPAPI para tu usuario de Windows, no en texto plano; otro usuario u ordenador no podrá descifrarla.");
         Agregar("API para el móvil", "En Opciones > API puedes activar un servidor HTTP dentro de la propia aplicación, elegir el puerto (5055 por defecto), copiar la dirección de la red local o tu dominio externo y generar un token de acceso. El botón Permitir en el Firewall abre el puerto TCP para redes privadas. Si accedes desde fuera de la red, escribe tu dominio o IP pública en Dirección externa o dominio y abre ese puerto en el router o usa una VPN. Esa dirección externa es solo una ayuda para copiarla: si escribes el dominio sin puerto se añade automáticamente el puerto de la API, y con https no se añade (se supone un proxy inverso en el 443). En el móvil escribe tú la URL completa, con http:// o https:// y el puerto si hace falta. La API solo responde mientras CSIWakeOnLan está abierto o en la bandeja del sistema: no se instala como servicio de Windows. Entrega la lista de equipos, permite encender, apagar y comprobar el estado y también entrega la geolocalización aproximada del servidor; todas las peticiones necesitan la cabecera X-Api-Key con el token.");
-        Agregar("Apagado remoto", "El botón Apagar de la columna Acción envía una orden de apagado al equipo. Primero intenta el agente CSIWakeOnLanAGENT si está activado en Opciones > Apagado; si el agente no responde, usa WMI con el usuario, dominio y contraseña de la ficha (o tu cuenta de Windows) y, como alternativa, el comando shutdown /m. El equipo donde se ejecuta CSIWakeOnLan está protegido: no se puede encender, apagar ni comprobar desde la app ni el móvil. El puerto del agente debe coincidir con el de Opciones > Apagado (5055 por defecto; es el mismo número que la API, pero son servicios distintos: la API en el servidor y el agente en cada cliente). Si el agente no responde, comprueba en ese equipo que el servicio esté iniciado y que el puerto esté permitido en el Firewall para redes privadas. Si la ficha no tiene usuario ni contraseña, WMI usa tu cuenta de Windows.");
+        Agregar("Apagado remoto", "El botón Apagar de la columna Acción envía una orden de apagado al equipo. Tras enviarla, el equipo sigue mostrándose encendido hasta que el ping confirma que se ha apagado; así no aparece un apagado falso seguido de encendido ni se generan avisos engañosos en el móvil. Primero intenta el agente CSIWakeOnLanAGENT si está activado en Opciones > Apagado; si el agente no responde, usa WMI con el usuario, dominio y contraseña de la ficha (o tu cuenta de Windows) y, como alternativa, el comando shutdown /m. El equipo donde se ejecuta CSIWakeOnLan está protegido: no se puede encender, apagar ni comprobar desde la app ni el móvil. El puerto del agente debe coincidir con el de Opciones > Apagado (5055 por defecto; es el mismo número que la API, pero son servicios distintos: la API en el servidor y el agente en cada cliente). Si el agente no responde, comprueba en ese equipo que el servicio esté iniciado y que el puerto esté permitido en el Firewall para redes privadas. Si la ficha no tiene usuario ni contraseña, WMI usa tu cuenta de Windows.");
         Agregar("CSIWakeOnLanAGENT", "Aplicación independiente que se instala en cada equipo cliente como servicio de Windows. Su ventana permite configurar el puerto (5055 por defecto) y el token, instalar o desinstalar el servicio, iniciarlo o detenerlo, activarlo al iniciar Windows, desactivarlo y abrir el puerto en el Firewall. El agente escucha en todas las interfaces de red del equipo. Con el agente instalado, el apagado no necesita credenciales de administrador del equipo remoto: basta con usar el mismo puerto y token en Opciones > Apagado. También puedes instalarlo con CSIWakeOnLanAGENT-Setup.exe. Si CSIWakeOnLan se está ejecutando, el agente no se abre; y si el agente ya estaba en marcha en este mismo equipo, CSIWakeOnLan lo detecta al iniciarse y muestra un aviso, porque en el servidor no hace falta. El agente solo permite una ventana abierta a la vez. Los botones del servicio se ponen en gris cuando la acción no aplica.");
-        Agregar("Aplicación móvil", "La aplicación Android está en la carpeta CSIWakeOnLanMovil (Flutter) y se conecta a la API. Permite guardar varios servidores, cambiar entre ellos, buscar, marcar favoritos, ver la imagen y las notas del equipo, encender, apagar y comprobar el estado. En el formulario de servidor, que es una pantalla completa con Guardar en la barra superior, la dirección y el puerto van en campos separados y el puerto se añade solo a la dirección (5055 por defecto); el botón Probar muestra el resultado en la propia pantalla. En la lista, el buscador redondeado filtra por nombre, IP o MAC y los botones Todos, Favoritos, Encendidos y Apagados filtran la lista. La imagen del detalle se amplía con un pellizco y se puede arrastrar cuando está ampliada. En Ajustes se elige el tema (sistema, claro u oscuro), el color de énfasis (con más colores), el tamaño de letra y el orden por defecto de la lista (nombre, IP o encendidos primero), y se activan los avisos de encendido y apagado; esos avisos vigilan todos los servidores configurados mientras la aplicación está abierta e indican el servidor del equipo; no se repite el aviso del mismo equipo en 90 segundos; la frecuencia de la lista (5, 10, 15, 30 o 60 segundos) y la de los avisos (15, 30 o 60 segundos) se elige en Ajustes. En la lista de servidores se puede duplicar uno con el menú de tres puntos y ver la geolocalización aproximada de cada servidor. Los botones Encender y Apagar aparecen en gris cuando no aplican según el estado del equipo; el equipo servidor se marca con la etiqueta Servidor. Si el móvil pierde la conexión, los estados se muestran como Desconocido y los botones se deshabilitan. El servidor donde se ejecuta CSIWakeOnLan no se puede encender, apagar ni comprobar desde el móvil.");
+        Agregar("Aplicación móvil", "La aplicación Android está en la carpeta CSIWakeOnLanMovil (Flutter) y se conecta a la API. Permite guardar varios servidores, cambiar entre ellos, buscar, marcar favoritos, ver la imagen y las notas del equipo, encender, apagar y comprobar el estado. En el formulario de servidor, que es una pantalla completa con Guardar en la barra superior, la dirección y el puerto van en campos separados y el puerto se añade solo a la dirección (5055 por defecto); el botón Probar muestra el resultado en la propia pantalla. En la lista, el buscador redondeado filtra por nombre, IP o MAC y los botones Todos, Favoritos, Encendidos y Apagados filtran la lista. La imagen del detalle se amplía con un pellizco y se puede arrastrar cuando está ampliada. En Ajustes se elige el tema (sistema, claro u oscuro), el color de énfasis (con más colores), el tamaño de letra y el orden por defecto de la lista (nombre, IP o encendidos primero), y se activan los avisos de encendido y apagado; esos avisos vigilan todos los servidores configurados, también con la aplicación cerrada mediante un servicio en primer plano con notificación fija, e indican el servidor del equipo; no se repite el aviso del mismo equipo en 90 segundos; la frecuencia de la lista (5, 10, 15, 30 o 60 segundos) y la de los avisos (15, 30 o 60 segundos) se elige en Ajustes. En la lista de servidores se puede duplicar uno con el menú de tres puntos y ver la geolocalización aproximada de cada servidor. Los botones Encender y Apagar aparecen en gris cuando no aplican según el estado del equipo; el equipo servidor se marca con la etiqueta Servidor. Si el móvil pierde la conexión, los estados se muestran como Desconocido y los botones se deshabilitan. El servidor donde se ejecuta CSIWakeOnLan no se puede encender, apagar ni comprobar desde el móvil.");
         Agregar("Pruebas de ping", "Permite indicar las repeticiones, ejecutar Ping, detenerlo con STOP y ver o limpiar los resultados.");
         Agregar("Copiar", "El menú contextual de la tabla permite copiar celda, fila, columna o todo en formato tabulado. En Red local, el icono de cada tarjeta copia su información y el botón «Copiar todo al portapapeles» copia todas las tarjetas. La ayuda también se puede copiar desde su propio botón.");
         Agregar("Abrir lista", "Carga un archivo .jeq y sustituye la lista actual. Si hay cambios pendientes, se avisa antes de sustituirla.");
@@ -496,6 +492,7 @@ public sealed partial class MainWindow : Window
         Agregar("Encender todos", "Envía la señal Wake-on-LAN a todos los equipos de la lista.");
         Agregar("Seleccionados", "Envía la señal solo a los equipos marcados en la columna SEL.");
         Agregar("Apagados", "Envía la señal solo a los equipos que aparecen como apagados. Actualiza su estado con «Comprobar estado».");
+        Agregar("Sondeo tras encender", "Al encender un equipo, CSIWakeOnLan comprueba solo ese equipo cada 2 segundos, sin esperar al sondeo general. En cuanto responde, lo marca como encendido y publica el cambio para el móvil; si no responde en 2 minutos, deja de comprobarlo. También se aplica cuando el encendido llega desde el móvil o desde una programación. Si hay muchos encendidos a la vez, el sondeo rápido se limita a los primeros 16 equipos y el resto se actualiza con el sondeo normal.");
         Agregar("Comprobar estado · Todos", "Comprueba uno por uno todos los equipos de la lista, muestra y resalta la fila que se está comprobando y actualiza la columna ESTADO.");
         Agregar("Comprobar estado · Solo seleccionados", "Comprueba únicamente los equipos marcados en la columna SEL. Durante el proceso muestra cada fila y actualiza su estado. Si no hay ninguno marcado, esta opción aparece desactivada.");
         Agregar("Exportar lista", "Guarda la lista actual en un archivo .jeq nuevo o distinto del que esté abierto.");
@@ -895,9 +892,13 @@ public sealed partial class MainWindow : Window
                 }
                 if (!equipo.PuedeApagar) continue;
                 Estado.Text = $"Enviando orden a {equipo.Nombre}...";
-                try { await EquipoService.EncenderAsync(equipo); }
+                try
+                {
+                    await EquipoService.EncenderAsync(equipo);
+                    VigilarEncendido(equipo);
+                    RegistrarHistorial($"Encendido enviado a {equipo.Nombre} ({equipo.IP})");
+                }
                 catch (Exception ex) { errores.Add($"{equipo.Nombre}: {ex.Message}"); }
-                RegistrarHistorial($"Encendido enviado a {equipo.Nombre} ({equipo.IP})");
                 await Task.Delay(2000, cancelacion.Token);
             }
         }
@@ -941,7 +942,7 @@ public sealed partial class MainWindow : Window
             await ApagarService.ApagarAsync(equipo.IP, equipo.UsuarioApagado, equipo.DominioApagado, equipo.ContrasenaApagado,
                 _opciones.UsarAgenteApagado, _opciones.PuertoAgente, _opciones.TokenAgente);
             RegistrarHistorial($"Apagado enviado a {equipo.Nombre} ({equipo.IP})");
-            equipo.Estado = false;
+            // El estado sigue como encendido hasta que el ping confirme el apagado.
             Estado.Text = $"Orden de apagado enviada a {equipo.Nombre}.";
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OperationCanceledException)

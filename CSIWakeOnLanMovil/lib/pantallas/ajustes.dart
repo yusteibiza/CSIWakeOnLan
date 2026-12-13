@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../estado.dart';
 import '../notificaciones.dart';
+import '../servicio_segundo_plano.dart';
 
 class AjustesPantalla extends StatelessWidget {
   const AjustesPantalla({super.key, required this.estado});
@@ -309,6 +310,12 @@ class _SelectorNotificaciones extends StatelessWidget {
     } else {
       await estado.cambiarNotificarApagados(valor);
     }
+    if (valor && context.mounted) {
+      final exenta = await ServicioSegundoPlano.sinRestriccionesDeBateria();
+      if (!exenta && context.mounted) {
+        await ServicioSegundoPlano.solicitarExencionDeBateria();
+      }
+    }
   }
 
   @override
@@ -353,10 +360,122 @@ class _SelectorNotificaciones extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'Se vigilan todos los servidores configurados cada ${estado.intervaloAvisos} segundos mientras la aplicación está abierta.',
+          'Se vigilan todos los servidores configurados cada ${estado.intervaloAvisos} segundos, también con la aplicación cerrada. Android mantiene una notificación fija mientras la vigilancia está activa. Con la pantalla apagada, permite la exención de batería para que no se detenga.',
           style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
         ),
+        if (estado.notificarEncendidos || estado.notificarApagados) const _AvisoBateria(),
+        if (!estado.notificarEncendidos && !estado.notificarApagados)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(
+              children: [
+                Icon(Icons.notifications_off_outlined, size: 18, color: tema.colorScheme.onSurfaceVariant),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Vigilancia desactivada: el servicio se cierra y no se envían avisos.',
+                    style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
+    );
+  }
+}
+
+class _AvisoBateria extends StatefulWidget {
+  const _AvisoBateria();
+
+  @override
+  State<_AvisoBateria> createState() => _AvisoBateriaState();
+}
+
+class _AvisoBateriaState extends State<_AvisoBateria> with WidgetsBindingObserver {
+  bool? _exenta;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _consultar();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _consultar();
+  }
+
+  Future<void> _consultar() async {
+    final exenta = await ServicioSegundoPlano.sinRestriccionesDeBateria();
+    if (mounted) setState(() => _exenta = exenta);
+  }
+
+  Future<void> _solicitar() async {
+    await ServicioSegundoPlano.solicitarExencionDeBateria();
+    await Future<void>.delayed(const Duration(seconds: 1));
+    await _consultar();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    if (_exenta == null) return const SizedBox.shrink();
+    if (_exenta == true) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Row(
+          children: [
+            Icon(Icons.check_circle_outline, size: 18, color: tema.colorScheme.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Avisos permitidos con la pantalla apagada.',
+                style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.battery_alert_outlined, size: 18, color: tema.colorScheme.onSecondaryContainer),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Con la pantalla apagada, Android puede cortar la vigilancia.',
+                  style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSecondaryContainer),
+                ),
+              ),
+            ],
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: _solicitar,
+              child: const Text('Permitir avisos con la pantalla apagada'),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -466,7 +585,7 @@ void mostrarAyuda(BuildContext context, EstadoApp estado) {
                 ),
                 const _AyudaSeccion(
                   titulo: 'Notificaciones',
-                  texto: 'Avisa cuando un equipo pasa de apagado a encendido o al contrario. Puedes activar solo los encendidos, solo los apagados o ambos. Elige también cada cuánto se revisan todos los servidores: 15, 30 o 60 segundos. Los avisos se generan mientras la aplicación está abierta y cada aviso indica el equipo y el servidor. Para evitar ráfagas, no se repite el aviso del mismo equipo en 90 segundos, aunque aparezca en varios servidores. No hay servicio en segundo plano: con la app cerrada no se generan avisos.',
+                  texto: 'Avisa cuando un equipo pasa de apagado a encendido o al contrario. Puedes activar solo los encendidos, solo los apagados o ambos. Elige también cada cuánto se revisan todos los servidores: 15, 30 o 60 segundos. Los avisos funcionan también con la aplicación cerrada: Android mantiene un servicio en primer plano con una notificación fija mientras la vigilancia está activa. Mientras la app está abierta no se muestra esa notificación: el servicio se inicia al salir y se cierra al volver. Si desactivas los dos avisos, el servicio se detiene. Cada aviso indica el equipo y el servidor y suena con el tono de notificaciones de Android, salvo que el móvil esté en silencio o en No molestar. Para evitar ráfagas, no se repite el aviso del mismo equipo en 90 segundos, aunque aparezca en varios servidores. Con la pantalla apagada hay que permitir la exención de batería con el botón de esta pantalla; en Xiaomi/HyperOS permite también el inicio automático.',
                 ),
                 const _AyudaSeccion(
                   titulo: 'Lista de equipos',
