@@ -470,7 +470,7 @@ void mostrarAyuda(BuildContext context, EstadoApp estado) {
                 ),
                 const _AyudaSeccion(
                   titulo: 'Lista de equipos',
-                  texto: 'Busca por nombre, IP o MAC en el cuadro redondeado. La estrella de cada equipo marca favoritos. Los botones Todos, Favoritos, Encendidos y Apagados filtran la lista. La lista se actualiza cada 5 segundos. Pulsa un equipo para ver su imagen y sus notas. En el detalle, pellizca la imagen para ampliarla y arrástrala cuando esté ampliada. El equipo donde se ejecuta CSIWakeOnLan se marca con la etiqueta Servidor y muestra Encender, Apagar y Comprobar en gris.',
+                  texto: 'Busca por nombre, IP o MAC en el cuadro redondeado. La estrella de cada equipo marca favoritos. Los botones Todos, Favoritos, Encendidos y Apagados filtran la lista. La lista se actualiza cada 5 segundos. Pulsa un equipo para ver su imagen y sus notas. En el detalle, pellizca la imagen para ampliarla y arrástrala cuando esté ampliada. El equipo donde se ejecuta CSIWakeOnLan se marca con la etiqueta Servidor y muestra Encender, Apagar y Comprobar en gris. Si se pierde la conexión, los equipos muestran Estado desconocido y los botones se deshabilitan hasta que vuelva.',
                 ),
                 const _AyudaSeccion(
                   titulo: 'Encender, apagar y comprobar',
@@ -478,7 +478,7 @@ void mostrarAyuda(BuildContext context, EstadoApp estado) {
                 ),
                 const _AyudaSeccion(
                   titulo: 'Si no conecta',
-                  texto: 'Comprueba que CSIWakeOnLan esté abierto o en la bandeja, que el móvil esté en la misma red o VPN y que el puerto 5055 esté permitido en el Firewall. Si usas un dominio externo, comprueba que apunta a tu router y que el puerto está abierto o que estás conectado a la VPN. Si estás dentro de casa y el dominio no responde, prueba la dirección local: algunos routers no permiten volver a entrar por el dominio desde dentro.',
+                  texto: 'Comprueba que CSIWakeOnLan esté abierto o en la bandeja, que el móvil esté en la misma red o VPN y que el puerto 5055 esté permitido en el Firewall. Si usas un dominio externo, comprueba que apunta a tu router y que el puerto está abierto o que estás conectado a la VPN. Si estás dentro de casa y el dominio no responde, prueba la dirección local: algunos routers no permiten volver a entrar por el dominio desde dentro. Mientras no haya conexión, los equipos muestran Estado desconocido y los botones aparecen en gris.',
                 ),
                 const _AyudaSeccion(
                   titulo: 'Seguridad',

@@ -218,46 +218,23 @@ public sealed partial class MainWindow
     {
         try
         {
-            GeoWindow? ventana = null;
             var (cancelado, geo) = await EsperaDialogo.EjecutarAsync(Root, "Geolocalización",
                 "Obteniendo la ubicación aproximada de tu IP pública…", async ct =>
                 {
-                    var geo = await GeoService.ObtenerAsync(ct);
-                    return (Latitud: geo.Latitud, Longitud: geo.Longitud, Datos: geo.Resumen());
-                },
-                mientrasEspera: async (g, ct) =>
-                {
-                    if (!CoordenadasValidas(g.Latitud, g.Longitud, out var lat, out var lon)) return;
-                    ventana = new GeoWindow(lat, lon, g.Datos, Root.RequestedTheme, this);
-                    _geoWindow = ventana;
-                    ventana.Closed += (_, _) => _geoWindow = null;
-                    WindowEffects.Preparar(ventana, permitirMaximizar: false);
-                    // Se carga el mapa fuera de pantalla para que la ventana no
-                    // aparezca hasta que esté listo; mientras, sigue el diálogo.
-                    ventana.AppWindow.Move(new Windows.Graphics.PointInt32(-10000, -10000));
-                    WindowEffects.MostrarSinActivar(ventana);
-                    try { await ventana.EsperarMapa.WaitAsync(TimeSpan.FromSeconds(10), ct); }
-                    catch (TimeoutException) { }
-                    // Un respiro para que el mapa termine de pintar los mosaicos.
-                    await Task.Delay(700, ct);
-                },
-                mensajeSiguiente: "Cargando el mapa…");
-            if (cancelado)
-            {
-                ventana?.Close();
-                return;
-            }
+                    var g = await GeoService.ObtenerAsync(ct);
+                    return (Latitud: g.Latitud, Longitud: g.Longitud, Datos: g.Resumen());
+                });
+            if (cancelado) return;
             if (!CoordenadasValidas(geo.Latitud, geo.Longitud, out var latitud, out var longitud))
             {
-                ventana?.Close();
                 await Aviso("Geolocalización", "La consulta no devolvió coordenadas válidas.\n" + geo.Datos);
                 return;
             }
-            if (ventana is null) return;
+            var ventana = new GeoWindow(latitud, longitud, geo.Datos, Root.RequestedTheme, this);
+            _geoWindow = ventana;
+            ventana.Closed += (_, _) => _geoWindow = null;
             WindowOwnership.SetOwner(ventana, this);
-            WindowCentering.Over(ventana, this, 920, 620, "Geo");
             WindowEffects.Mostrar(ventana, permitirMaximizar: false);
-            ventana.RefrescarMapa();
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         { await Aviso("Geolocalización", "No se pudo obtener: " + ex.Message); }

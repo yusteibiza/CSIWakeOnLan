@@ -209,6 +209,7 @@ móvil debes escribir la URL completa.
 - La estrella marca favoritos; los filtros cambian la lista.
 - Encender se activa si el equipo está apagado; Apagar, si está encendido.
 - El servidor lleva la etiqueta **Servidor** y sus botones aparecen en gris.
+- Si se pierde la conexión, los equipos muestran **Estado desconocido** y los botones se deshabilitan hasta que vuelva.
 - En **Servidores**, el menú de tres puntos permite editar, duplicar, probar, ver la geolocalización
   o eliminar.
 

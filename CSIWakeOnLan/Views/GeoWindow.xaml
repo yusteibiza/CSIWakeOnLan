@@ -4,7 +4,17 @@
     <Grid x:Name="TitleBarRegion" Grid.Row="0" Margin="-20,-20,-20,0" Padding="12,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"><Image Source="ms-appx:///Assets/CSIWakeOnLan.png" Width="24" Height="24" Stretch="Uniform"/><TextBlock Text="Geolocalización" VerticalAlignment="Center" FontSize="12"/></StackPanel></Grid>
     <StackPanel Grid.Row="1" Spacing="3"><TextBlock Text="Geolocalización" FontSize="24" FontWeight="SemiBold"/><TextBlock Text="Ubicación aproximada de la IP pública" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/></StackPanel>
     <Grid Grid.Row="2" ColumnSpacing="16"><Grid.ColumnDefinitions><ColumnDefinition Width="2.5*"/><ColumnDefinition Width="1*"/></Grid.ColumnDefinitions>
-      <Border CornerRadius="8" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"><WebView2 x:Name="Mapa"/></Border>
+      <Grid Grid.Column="0" RowSpacing="8"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Border CornerRadius="8" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"><Grid>
+          <WebView2 x:Name="Mapa"/>
+          <StackPanel x:Name="MapaError" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Padding="24">
+            <FontIcon Glyph="&#xE707;" FontSize="40" HorizontalAlignment="Center"/>
+            <TextBlock x:Name="MapaErrorTexto" Text="No se pudo cargar el mapa." TextWrapping="Wrap" TextAlignment="Center"/>
+            <Button Content="Abrir en el navegador" Click="AbrirMapa_Click" HorizontalAlignment="Center"/>
+          </StackPanel>
+        </Grid></Border>
+        <Button Grid.Row="1" Content="Abrir en el navegador" Click="AbrirMapa_Click" HorizontalAlignment="Right" Padding="10,4" FontSize="12"/>
+      </Grid>
       <Grid Grid.Column="1" RowSpacing="12"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <Border Padding="16" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
           <StackPanel Spacing="10"><TextBlock Text="DATOS DE UBICACIÓN" FontSize="11" FontWeight="SemiBold" CharacterSpacing="90" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/><TextBlock x:Name="Datos" TextWrapping="Wrap" FontSize="14"/></StackPanel>

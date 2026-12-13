@@ -436,6 +436,7 @@ class _EquiposPantallaState extends State<EquiposPantalla> with WidgetsBindingOb
             equipo: equipo,
             favorito: _estado.esFavorito(equipo.id),
             ocupado: _ocupados.contains(equipo.id),
+            conectado: _conectado,
             alAbrir: () => _verDetalle(equipo),
             alFavorito: () => _estado.alternarFavorito(equipo.id),
             alEncender: () => _accion(equipo, 'encender'),
@@ -448,6 +449,10 @@ class _EquiposPantallaState extends State<EquiposPantalla> with WidgetsBindingOb
   }
 
   Future<void> _accion(EquipoApi equipo, String tipo) async {
+    if (!_conectado) {
+      _mensaje('Sin conexión con el servidor. Vuelve a intentarlo cuando recuperes la conexión.', error: true);
+      return;
+    }
     if (!equipo.puedeApagar) {
       _mensaje('Este es el equipo donde se ejecuta CSIWakeOnLan; no se puede controlar desde el móvil.', error: true);
       return;
@@ -493,6 +498,10 @@ class _EquiposPantallaState extends State<EquiposPantalla> with WidgetsBindingOb
   }
 
   Future<void> _comprobar(EquipoApi equipo) async {
+    if (!_conectado) {
+      _mensaje('Sin conexión con el servidor. Vuelve a intentarlo cuando recuperes la conexión.', error: true);
+      return;
+    }
     if (!equipo.puedeApagar) {
       _mensaje('Este es el equipo donde se ejecuta CSIWakeOnLan; no se puede comprobar desde el móvil.', error: true);
       return;
@@ -532,6 +541,7 @@ class _EquiposPantallaState extends State<EquiposPantalla> with WidgetsBindingOb
         child: _DetalleEquipo(
           equipo: equipo,
           imagen: _imagen(equipo),
+          conectado: _conectado,
           alEncender: () {
             Navigator.of(contexto).pop();
             _accion(equipo, 'encender');
@@ -569,6 +579,7 @@ class _TarjetaEquipo extends StatelessWidget {
     required this.equipo,
     required this.favorito,
     required this.ocupado,
+    required this.conectado,
     required this.alAbrir,
     required this.alFavorito,
     required this.alEncender,
@@ -579,6 +590,7 @@ class _TarjetaEquipo extends StatelessWidget {
   final EquipoApi equipo;
   final bool favorito;
   final bool ocupado;
+  final bool conectado;
   final VoidCallback alAbrir;
   final VoidCallback alFavorito;
   final VoidCallback alEncender;
@@ -603,7 +615,9 @@ class _TarjetaEquipo extends StatelessWidget {
                       width: 10,
                       height: 10,
                       decoration: BoxDecoration(
-                        color: equipo.estado ? Colors.green : tema.colorScheme.outline,
+                        color: !conectado
+                            ? tema.colorScheme.outline
+                            : (equipo.estado ? Colors.green : tema.colorScheme.outline),
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -633,6 +647,13 @@ class _TarjetaEquipo extends StatelessWidget {
                             style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
                             overflow: TextOverflow.ellipsis,
                           ),
+                          if (!conectado) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              'Estado desconocido · sin conexión',
+                              style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.error),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -653,11 +674,13 @@ class _TarjetaEquipo extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Tooltip(
-                          message: !equipo.puedeApagar
-                              ? 'No se puede encender el servidor de CSIWakeOnLan'
-                              : (equipo.estado ? 'El equipo ya está encendido' : 'Encender equipo'),
+                          message: !conectado
+                              ? 'Sin conexión con el servidor'
+                              : (!equipo.puedeApagar
+                                  ? 'No se puede encender el servidor de CSIWakeOnLan'
+                                  : (equipo.estado ? 'El equipo ya está encendido' : 'Encender equipo')),
                           child: FilledButton.tonalIcon(
-                            onPressed: ocupado || equipo.macDesconocida || !equipo.puedeApagar || equipo.estado ? null : alEncender,
+                            onPressed: ocupado || !conectado || equipo.macDesconocida || !equipo.puedeApagar || equipo.estado ? null : alEncender,
                             icon: ocupado
                                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                                 : const Icon(Icons.bolt, size: 19),
@@ -669,11 +692,13 @@ class _TarjetaEquipo extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Tooltip(
-                          message: !equipo.puedeApagar
-                              ? 'No se puede apagar el servidor de CSIWakeOnLan'
-                              : (!equipo.estado ? 'El equipo ya está apagado' : 'Apagar equipo'),
+                          message: !conectado
+                              ? 'Sin conexión con el servidor'
+                              : (!equipo.puedeApagar
+                                  ? 'No se puede apagar el servidor de CSIWakeOnLan'
+                                  : (!equipo.estado ? 'El equipo ya está apagado' : 'Apagar equipo')),
                           child: OutlinedButton.icon(
-                            onPressed: ocupado || !equipo.puedeApagar || !equipo.estado ? null : alApagar,
+                            onPressed: ocupado || !conectado || !equipo.puedeApagar || !equipo.estado ? null : alApagar,
                             icon: const Icon(Icons.power_settings_new, size: 18),
                             label: const Text('Apagar'),
                             style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
@@ -681,8 +706,10 @@ class _TarjetaEquipo extends StatelessWidget {
                         ),
                       ),
                       IconButton(
-                        tooltip: !equipo.puedeApagar ? 'No se puede comprobar el servidor de CSIWakeOnLan' : 'Comprobar estado',
-                        onPressed: ocupado || !equipo.puedeApagar ? null : alComprobar,
+                        tooltip: !conectado
+                            ? 'Sin conexión con el servidor'
+                            : (!equipo.puedeApagar ? 'No se puede comprobar el servidor de CSIWakeOnLan' : 'Comprobar estado'),
+                        onPressed: ocupado || !conectado || !equipo.puedeApagar ? null : alComprobar,
                         icon: const Icon(Icons.wifi_tethering, size: 20),
                         visualDensity: VisualDensity.compact,
                       ),
@@ -702,6 +729,7 @@ class _DetalleEquipo extends StatelessWidget {
   const _DetalleEquipo({
     required this.equipo,
     required this.imagen,
+    required this.conectado,
     required this.alEncender,
     required this.alApagar,
     required this.alComprobar,
@@ -709,6 +737,7 @@ class _DetalleEquipo extends StatelessWidget {
 
   final EquipoApi equipo;
   final Future<Uint8List?> imagen;
+  final bool conectado;
   final VoidCallback alEncender;
   final VoidCallback alApagar;
   final VoidCallback alComprobar;
@@ -738,7 +767,7 @@ class _DetalleEquipo extends StatelessWidget {
                   const SizedBox(width: 8),
                 ],
                 Chip(
-                  label: Text(equipo.estado ? 'Encendido' : 'Apagado'),
+                  label: Text(!conectado ? 'Desconocido' : (equipo.estado ? 'Encendido' : 'Apagado')),
                   visualDensity: VisualDensity.compact,
                 ),
                 IconButton(
@@ -784,6 +813,13 @@ class _DetalleEquipo extends StatelessWidget {
                 _Dato(etiqueta: 'Dirección IP', valor: equipo.ip),
                 _Dato(etiqueta: 'Dirección MAC', valor: equipo.mac),
                 _Dato(etiqueta: 'Puerto UDP', valor: equipo.puerto.toString()),
+                if (!conectado) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    'Sin conexión con el servidor. El estado mostrado es el último conocido y los botones están deshabilitados hasta que vuelva la conexión.',
+                    style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.error),
+                  ),
+                ],
                 if (equipo.notas.trim().isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Text('Notas', style: tema.textTheme.titleSmall),
@@ -798,11 +834,13 @@ class _DetalleEquipo extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Tooltip(
-                        message: !equipo.puedeApagar
-                            ? 'No se puede encender el servidor de CSIWakeOnLan'
-                            : (equipo.estado ? 'El equipo ya está encendido' : 'Encender equipo'),
+                        message: !conectado
+                            ? 'Sin conexión con el servidor'
+                            : (!equipo.puedeApagar
+                                ? 'No se puede encender el servidor de CSIWakeOnLan'
+                                : (equipo.estado ? 'El equipo ya está encendido' : 'Encender equipo')),
                         child: FilledButton.icon(
-                          onPressed: equipo.macDesconocida || !equipo.puedeApagar || equipo.estado ? null : alEncender,
+                          onPressed: !conectado || equipo.macDesconocida || !equipo.puedeApagar || equipo.estado ? null : alEncender,
                           icon: const Icon(Icons.bolt),
                           label: const Text('Encender'),
                         ),
@@ -811,11 +849,13 @@ class _DetalleEquipo extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Tooltip(
-                        message: !equipo.puedeApagar
-                            ? 'No se puede apagar el servidor de CSIWakeOnLan'
-                            : (!equipo.estado ? 'El equipo ya está apagado' : 'Apagar equipo'),
+                        message: !conectado
+                            ? 'Sin conexión con el servidor'
+                            : (!equipo.puedeApagar
+                                ? 'No se puede apagar el servidor de CSIWakeOnLan'
+                                : (!equipo.estado ? 'El equipo ya está apagado' : 'Apagar equipo')),
                         child: OutlinedButton.icon(
-                          onPressed: equipo.puedeApagar && equipo.estado ? alApagar : null,
+                          onPressed: !conectado || !equipo.puedeApagar || !equipo.estado ? null : alApagar,
                           icon: const Icon(Icons.power_settings_new),
                           label: const Text('Apagar'),
                         ),
@@ -823,8 +863,10 @@ class _DetalleEquipo extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     IconButton(
-                      tooltip: !equipo.puedeApagar ? 'No se puede comprobar el servidor de CSIWakeOnLan' : 'Comprobar estado',
-                      onPressed: equipo.puedeApagar ? alComprobar : null,
+                      tooltip: !conectado
+                          ? 'Sin conexión con el servidor'
+                          : (!equipo.puedeApagar ? 'No se puede comprobar el servidor de CSIWakeOnLan' : 'Comprobar estado'),
+                      onPressed: !conectado || !equipo.puedeApagar ? null : alComprobar,
                       icon: const Icon(Icons.wifi_tethering),
                     ),
                   ],

@@ -42,6 +42,27 @@ internal static class BotonMaximizar
             VerticalAlignment = VerticalAlignment.Top
         };
 
+        var transparente = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0));
+        void ActualizarColores()
+        {
+            var oscuro = boton.ActualTheme == ElementTheme.Dark;
+            var hover = new SolidColorBrush(oscuro ? Color.FromArgb(255, 58, 58, 58) : Color.FromArgb(255, 225, 225, 225));
+            var pulsado = new SolidColorBrush(oscuro ? Color.FromArgb(255, 75, 75, 75) : Color.FromArgb(255, 210, 210, 210));
+            var texto = new SolidColorBrush(oscuro ? Color.FromArgb(255, 255, 255, 255) : Color.FromArgb(255, 25, 25, 25));
+            boton.Resources["ButtonBackground"] = transparente;
+            boton.Resources["ButtonBackgroundPointerOver"] = hover;
+            boton.Resources["ButtonBackgroundPressed"] = pulsado;
+            boton.Resources["ButtonForeground"] = texto;
+            boton.Resources["ButtonForegroundPointerOver"] = texto;
+            boton.Resources["ButtonForegroundPressed"] = texto;
+            boton.Resources["ButtonBorderBrush"] = transparente;
+            boton.Resources["ButtonBorderBrushPointerOver"] = transparente;
+            boton.Resources["ButtonBorderBrushPressed"] = transparente;
+            boton.Foreground = texto;
+        }
+        boton.ActualThemeChanged += (_, _) => ActualizarColores();
+        ActualizarColores();
+
         var maximizada = EstaMaximizada(ventana);
         void Actualizar()
         {

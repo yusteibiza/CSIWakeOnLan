@@ -1,5 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.Web.WebView2.Core;
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 
@@ -8,12 +10,11 @@ namespace CSIWakeOnLan;
 public sealed partial class GeoWindow : Window
 {
     private static readonly HttpClient MeteoHttp = new() { Timeout = TimeSpan.FromSeconds(12) };
-    private readonly TaskCompletionSource _mapaListo = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly DispatcherTimer _reloj = new() { Interval = TimeSpan.FromSeconds(15) };
     private TimeSpan _desfaseHorario = TimeSpan.Zero;
-
-    /// <summary>Se completa cuando el mapa ha terminado de navegar (o falla).</summary>
-    public Task EsperarMapa => _mapaListo.Task;
+    private double _latitud;
+    private double _longitud;
+    private bool _mapaIniciado;
 
     public GeoWindow(double latitud, double longitud, string datos, ElementTheme tema, Window owner)
     {
@@ -31,18 +32,15 @@ public sealed partial class GeoWindow : Window
         ApplyTheme(tema);
         WindowCentering.Over(this, owner, 920, 620, "Geo");
         WindowSizeMemory.Vigilar("Geo", this);
-        Mapa.NavigationCompleted += (_, _) => _mapaListo.TrySetResult();
+        Mapa.Loaded += async (_, _) => await InicializarMapaAsync();
         _reloj.Tick += (_, _) => ActualizarFechaHora();
         Closed += (_, _) => _reloj.Stop();
         Datos.Text = string.Join("\n", datos.Split('\n').Take(4)) + $"\nLatitud: {latitud:F4}\nLongitud: {longitud:F4}";
+        _latitud = latitud;
+        _longitud = longitud;
         var inv = CultureInfo.InvariantCulture;
-        var oeste = Math.Max(-180, longitud - 0.05).ToString(inv);
-        var este = Math.Min(180, longitud + 0.05).ToString(inv);
-        var sur = Math.Max(-90, latitud - 0.035).ToString(inv);
-        var norte = Math.Min(90, latitud + 0.035).ToString(inv);
         var lat = latitud.ToString(inv);
         var lon = longitud.ToString(inv);
-        Mapa.Source = new Uri($"https://www.openstreetmap.org/export/embed.html?bbox={oeste}%2C{sur}%2C{este}%2C{norte}&layer=mapnik&marker={lat}%2C{lon}");
         _ = CargarTiempoAsync(lat, lon);
     }
 
@@ -52,29 +50,50 @@ public sealed partial class GeoWindow : Window
         ActualizarColores();
     }
 
-    /// <summary>Fuerza un repintado del WebView2 después de mover la ventana desde fuera de pantalla.</summary>
-    public void RefrescarMapa()
+    private async Task InicializarMapaAsync()
     {
-        var app = AppWindow;
-        var posicion = app.Position;
-        var tamano = app.Size;
+        if (_mapaIniciado) return;
+        _mapaIniciado = true;
         try
         {
-            app.MoveAndResize(new Windows.Graphics.RectInt32(posicion.X, posicion.Y, tamano.Width + 1, tamano.Height));
-        }
-        catch (Exception) { return; }
-        var temporizador = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
-        temporizador.Tick += (_, _) =>
-        {
-            temporizador.Stop();
-            try
+            var carpeta = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CSIWakeOnLan", "WebView2");
+            Directory.CreateDirectory(carpeta);
+            Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", carpeta);
+            await Mapa.EnsureCoreWebView2Async();
+            Mapa.CoreWebView2.ProcessFailed += (_, e) => MostrarErrorMapa($"El mapa dejó de responder ({e.ProcessFailedKind}).");
+            Mapa.NavigationCompleted += (_, e) =>
             {
-                if (!BotonMaximizar.EstaMaximizada(this))
-                    app.MoveAndResize(new Windows.Graphics.RectInt32(posicion.X, posicion.Y, tamano.Width, tamano.Height));
-            }
-            catch (Exception) { }
-        };
-        temporizador.Start();
+                if (!e.IsSuccess) MostrarErrorMapa($"No se pudo cargar el mapa ({e.WebErrorStatus}).");
+            };
+            var inv = CultureInfo.InvariantCulture;
+            var oeste = Math.Max(-180, _longitud - 0.05).ToString(inv);
+            var este = Math.Min(180, _longitud + 0.05).ToString(inv);
+            var sur = Math.Max(-90, _latitud - 0.035).ToString(inv);
+            var norte = Math.Min(90, _latitud + 0.035).ToString(inv);
+            var lat = _latitud.ToString(inv);
+            var lon = _longitud.ToString(inv);
+            Mapa.Source = new Uri($"https://www.openstreetmap.org/export/embed.html?bbox={oeste}%2C{sur}%2C{este}%2C{norte}&layer=mapnik&marker={lat}%2C{lon}");
+        }
+        catch (Exception ex)
+        {
+            MostrarErrorMapa("No se pudo cargar el mapa: " + ex.Message);
+        }
+    }
+
+    private void MostrarErrorMapa(string mensaje)
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            MapaErrorTexto.Text = mensaje;
+            MapaError.Visibility = Visibility.Visible;
+            Mapa.Visibility = Visibility.Collapsed;
+        });
+    }
+
+    private void AbrirMapa_Click(object sender, RoutedEventArgs e)
+    {
+        var url = $"https://www.google.com/maps?q={_latitud.ToString(CultureInfo.InvariantCulture)},{_longitud.ToString(CultureInfo.InvariantCulture)}";
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch (Exception) { }
     }
 
     private void ActualizarColores()
