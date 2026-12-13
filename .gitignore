@@ -42,6 +42,7 @@ publish-single/
 # Documentos y datos locales
 Como funciona CSIWakeOnLan.docx
 chuletas.docx
+AGENTS.md
 ~$*.docx
 *.jeq
 opciones.json
