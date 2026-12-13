@@ -379,9 +379,15 @@ public sealed partial class MainWindow
         };
         var apiExterna = new TextBox
         {
-            Header = "Dirección externa o dominio (opcional)",
+            Header = "Dirección pública o dominio (opcional)",
             Text = _opciones.ApiDireccionExterna,
             PlaceholderText = "yusteibiza.ddns.net (sin puerto: se usa el de la API)"
+        };
+        var apiExternaAviso = new TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap,
+            Visibility = Visibility.Collapsed,
+            Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(255, 200, 120, 40))
         };
         var apiUrl = new TextBlock { TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true, FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Consolas"), Opacity = .85 };
         var apiEstado = new TextBlock
@@ -408,19 +414,55 @@ public sealed partial class MainWindow
             var resto = texto.Substring(texto.IndexOf(uri.Authority, StringComparison.Ordinal) + uri.Authority.Length).TrimEnd('/');
             return $"{uri.Scheme}://{uri.Host}:{puerto}{resto}";
         }
+        static string HostDe(string valor)
+        {
+            var texto = valor.Trim();
+            if (!texto.Contains("://", StringComparison.Ordinal)) texto = "http://" + texto;
+            return Uri.TryCreate(texto, UriKind.Absolute, out var uri) ? uri.Host : valor.Trim();
+        }
+        static bool EsDireccionLocal(string valor)
+        {
+            var host = HostDe(valor).Trim('[', ']');
+            if (host.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
+                host.EndsWith(".local", StringComparison.OrdinalIgnoreCase) ||
+                host.EndsWith(".lan", StringComparison.OrdinalIgnoreCase) ||
+                host.EndsWith(".home", StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (!IPAddress.TryParse(host, out var ip)) return false;
+            if (IPAddress.IsLoopback(ip)) return true;
+            var bytes = ip.GetAddressBytes();
+            if (ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                return bytes[0] == 10 || (bytes[0] == 172 && bytes[1] is >= 16 and <= 31) ||
+                       (bytes[0] == 192 && bytes[1] == 168) || (bytes[0] == 169 && bytes[1] == 254) ||
+                       bytes[0] == 0;
+            if (ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6)
+                return ip.IsIPv6LinkLocal || ip.IsIPv6SiteLocal || (bytes[0] & 0xFE) == 0xFC;
+            return false;
+        }
         void RefrescarApi()
         {
             if (!double.IsFinite(apiPuerto.Value) || apiPuerto.Value is < 1 or > 65535) { apiUrl.Text = ""; return; }
             var puerto = (int)apiPuerto.Value;
             var externa = apiExterna.Text.Trim();
+            var externaLocal = externa.Length > 0 && EsDireccionLocal(externa);
             var lineas = new List<string>();
-            if (externa.Length > 0) lineas.Add("Internet: " + NormalizarUrl(externa, puerto));
+            if (externa.Length > 0 && !externaLocal)
+                lineas.Add("Internet: " + NormalizarUrl(externa, puerto));
             foreach (var ip in FirewallService.DireccionesLocales())
                 lineas.Add($"Red local: http://{ip}:{puerto}");
             if (lineas.Count == 0)
                 lineas.Add("No se ha detectado ninguna red local. Conecta el equipo a la red por cable o Wi-Fi.");
             if (externa.Length == 0)
                 lineas.Add("Para Internet, escribe tu dominio o IP pública arriba.");
+            if (externaLocal)
+            {
+                apiExternaAviso.Text = $"{HostDe(externa)} es una dirección local: solo sirve dentro de casa o por VPN. Para Internet escribe tu IP pública o un dominio DDNS (por ejemplo, tu-dominio.ddns.net). El router se encarga de enviar el puerto a este PC.";
+                apiExternaAviso.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                apiExternaAviso.Visibility = Visibility.Collapsed;
+            }
             apiUrl.Text = "Direcciones para el móvil:\n" + string.Join("\n", lineas);
         }
         RefrescarApi();
@@ -616,13 +658,13 @@ public sealed partial class MainWindow
             return contenido;
         }
         var fondosPestana = new List<Border>();
-        TabViewItem Pestana(string titulo, string icono, StackPanel contenido, bool ocultarBarra = false)
+        TabViewItem Pestana(string titulo, string icono, StackPanel contenido)
         {
             var fondo = new Border { CornerRadius = new CornerRadius(0, 0, 9, 9), Padding = new Thickness(12, 14, 8, 8),
                 Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Root.ActualTheme == ElementTheme.Dark
                     ? Windows.UI.Color.FromArgb(255, 40, 40, 40) : Windows.UI.Color.FromArgb(255, 255, 255, 255)),
                 Child = new ScrollViewer { Content = contenido, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                    VerticalScrollBarVisibility = ocultarBarra ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Auto } };
+                    VerticalScrollBarVisibility = ScrollBarVisibility.Hidden } };
             fondosPestana.Add(fondo);
             return new TabViewItem
             {
@@ -679,9 +721,9 @@ public sealed partial class MainWindow
             [("Activar la API", "Arranca un servidor HTTP dentro de la propia aplicación en el puerto indicado. La API se detiene al cerrar CSIWakeOnLan, así que no necesita un servicio de Windows."),
              ("Puerto de la API", "Puerto TCP en el que escucha el servidor. Debe estar libre y permitido en el Firewall de Windows para redes privadas."),
              ("Token de acceso", "Clave que debe enviar el móvil en la cabecera X-Api-Key. Sin el token, la API responde 401. Puedes generar uno nuevo cuando quieras."),
-             ("Dirección externa o dominio (opcional)", "Dirección con la que accedes a este PC desde fuera de la red local: un dominio, un nombre DDNS o la IP pública. Si no escribes puerto, se añade automáticamente el puerto de la API al mostrarla y copiarla (por ejemplo, tu-dominio.ddns.net pasa a http://tu-dominio.ddns.net:5055). Si en el router has abierto un puerto externo distinto, escríbelo al final (por ejemplo :5050). Con https no se añade puerto, porque se supone un proxy inverso en el 443. Solo se usa para mostrar y copiar la dirección; la API sigue escuchando en el puerto local. Para Internet, abre ese puerto en el router hacia este PC o usa una VPN."),
-             ("Dirección para el móvil", "Direcciones de este equipo. La local sirve en la misma red o por VPN; la externa es la que hayas escrito arriba para Internet. Copia una de ellas en la aplicación móvil junto con el token.")],
-            apiActiva, apiPuerto, apiToken, apiExterna,
+             ("Dirección pública o dominio (opcional)", "Dirección con la que accedes a este PC desde fuera de la red local: un dominio, un nombre DDNS o la IP pública. No escribas aquí la IP local (192.168.x.x, 10.x.x.x): esa solo sirve dentro de casa o por VPN. El router debe reenviar el puerto externo a la IP local de este PC. Si no escribes puerto, se añade automáticamente el puerto de la API al mostrarla y copiarla (por ejemplo, tu-dominio.ddns.net pasa a http://tu-dominio.ddns.net:5055). Si en el router has abierto un puerto externo distinto, escríbelo al final (por ejemplo :5050). Con https no se añade puerto, porque se supone un proxy inverso en el 443. Solo se usa para mostrar y copiar la dirección; la API sigue escuchando en el puerto local."),
+             ("Dirección para el móvil", "Direcciones de este equipo. La local (192.168.x.x) sirve en la misma red o por VPN; la de Internet es la IP pública o el dominio que hayas escrito arriba. El router se encarga de traducir el puerto externo a la IP local de este PC. Copia la que corresponda en la aplicación móvil junto con el token.")],
+            apiActiva, apiPuerto, apiToken, apiExterna, apiExternaAviso,
             new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { apiCopiar, apiFirewall } },
             apiUrl, apiEstado, errorApi)));
         pestanas.TabItems.Add(Pestana("Apagado", "\uE7E8", Seccion("\uE7E8", "Apagado remoto",
@@ -691,7 +733,7 @@ public sealed partial class MainWindow
              ("Token del agente", "Clave compartida con el agente. Sin token no se intenta el agente y se pasa directamente a WMI. Debe ser el mismo en todos los equipos que tengan el agente instalado.")],
             usarAgente, puertoAgente, tokenAgente,
             new TextBlock { Text = "Instala CSIWakeOnLanAGENT en cada equipo cliente, configura en él el mismo puerto y token, y pulsa Instalar servicio. El agente escucha en todas las interfaces de red y solo acepta órdenes con el token.", TextWrapping = TextWrapping.Wrap, Opacity = .75 })));
-        pestanas.TabItems.Add(Pestana("Apariencia", "\uE790", Seccion("\uE790", "Apariencia", "Elige el tema y el color de las acciones destacadas. Guarda para aplicarlos al programa.", [], tema, tarjetaColores), ocultarBarra: true));
+        pestanas.TabItems.Add(Pestana("Apariencia", "\uE790", Seccion("\uE790", "Apariencia", "Elige el tema y el color de las acciones destacadas. Guarda para aplicarlos al programa.", [], tema, tarjetaColores)));
         pestanas.SelectedIndex = 0;
         void QuitarTooltipsTabView(DependencyObject raiz)
         {

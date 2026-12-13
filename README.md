@@ -147,8 +147,9 @@ CSIWakeOnLanAGENT-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /PORT=5055 
 4. Pulsa **Probar conexión** y guarda.
 
 Para acceder desde fuera de casa, abre el puerto 5055 en el router hacia el PC o usa una VPN. Si
-tienes un dominio, escríbelo en **Opciones > API > Dirección externa o dominio** para copiarlo; en el
-móvil debes escribir la URL completa.
+tienes un dominio, escríbelo en **Opciones > API > Dirección pública o dominio** para copiarlo; en el
+móvil debes escribir la URL completa. No pongas ahí la IP local (`192.168.1.2`): esa solo sirve
+dentro de casa o por VPN; el router se encarga de enviar el puerto externo a esa IP local.
 
 ## Configuración
 
@@ -157,8 +158,9 @@ móvil debes escribir la URL completa.
 - Activar la API mientras la aplicación está abierta.
 - Puerto de la API: **5055** por defecto.
 - Token de acceso: se envía en `X-Api-Key`; sin él la API responde 401.
-- Dirección externa o dominio (opcional): si no se indica puerto, se añade el de la API; con `https`
-  no se añade (proxy inverso en el 443).
+- Dirección pública o dominio (opcional): IP pública o nombre DDNS para acceder desde Internet,
+  nunca la IP local. Si no se indica puerto, se añade el de la API; con `https` no se añade (proxy
+  inverso en el 443). El router debe reenviar el puerto a la IP local de este PC.
 - Permitir en el Firewall: abre el puerto TCP para redes privadas.
 - La API se detiene al cerrar CSIWakeOnLan: no es un servicio de Windows.
 
