@@ -15,64 +15,6 @@ public sealed partial class MainWindow
     private readonly Dictionary<Equipo, CancellationTokenSource> _pruebasEquipo = [];
     private ScrollViewer? _scrollLista;
 
-    private void RecursosCompartidos_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        if (sender is FrameworkElement elemento) AjustarAlturasDetalle(elemento);
-    }
-
-    private static T? BuscarPorTag<T>(DependencyObject raiz, string tag) where T : FrameworkElement
-    {
-        var hijos = VisualTreeHelper.GetChildrenCount(raiz);
-        for (var i = 0; i < hijos; i++)
-        {
-            var hijo = VisualTreeHelper.GetChild(raiz, i);
-            if (hijo is T elemento && elemento.Tag as string == tag) return elemento;
-            var encontrado = BuscarPorTag<T>(hijo, tag);
-            if (encontrado is not null) return encontrado;
-        }
-        return null;
-    }
-
-    private void Resultados_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        if (sender is FrameworkElement elemento) AjustarAlturasDetalle(elemento);
-    }
-
-    /// <summary>
-    /// Hace que el cuadro de recursos compartidos y el de resultados terminen a
-    /// la misma altura, aunque uno empiece más arriba que el otro (por ejemplo,
-    /// cuando el equipo no tiene imagen).
-    /// </summary>
-    private void AjustarAlturasDetalle(FrameworkElement origen)
-    {
-        FrameworkElement? detalle = origen;
-        while (detalle is not null && detalle.Tag as string != "DetalleEquipo")
-            detalle = VisualTreeHelper.GetParent(detalle) as FrameworkElement;
-        if (detalle is null) return;
-        var recursos = BuscarPorTag<Border>(detalle, "MarcoRecursos");
-        var resultados = BuscarPorTag<Border>(detalle, "MarcoResultados");
-        if (recursos is null || resultados is null) return;
-
-        var abajoRecursos = AbajoRelativo(recursos, detalle);
-        var abajoResultados = AbajoRelativo(resultados, detalle);
-        if (abajoRecursos + 1.0 < abajoResultados)
-        {
-            var nueva = recursos.MinHeight + (abajoResultados - abajoRecursos);
-            if (nueva > recursos.MinHeight + 1.0) recursos.MinHeight = Math.Max(125, nueva);
-        }
-        else if (abajoResultados + 1.0 < abajoRecursos)
-        {
-            var nueva = resultados.MinHeight + (abajoRecursos - abajoResultados);
-            if (nueva > resultados.MinHeight + 1.0) resultados.MinHeight = Math.Max(125, nueva);
-        }
-    }
-
-    private static double AbajoRelativo(FrameworkElement elemento, UIElement relativo)
-    {
-        var transformacion = elemento.TransformToVisual(relativo);
-        return transformacion.TransformPoint(new Windows.Foundation.Point(0, elemento.ActualHeight)).Y;
-    }
-
     private void DetalleBorder_PointerWheel(object sender, PointerRoutedEventArgs e)    {
         var delta = e.GetCurrentPoint(Root).Properties.MouseWheelDelta;
         var lista = _scrollLista ??= BuscarDescendiente<ScrollViewer>(Lista);

@@ -123,13 +123,14 @@
           <Border x:Name="DetalleEquipo" Tag="DetalleEquipo" PointerWheelChanged="DetalleBorder_PointerWheel" Margin="35,0,7,10" Padding="14,12" Background="{ThemeResource DetalleTarjetaFondo}" BorderBrush="{ThemeResource DetalleTarjetaBorde}" BorderThickness="1" CornerRadius="8" Visibility="{Binding VisibilidadDetalle}">
             <Grid ColumnSpacing="20" RowSpacing="8">
               <Grid.ColumnDefinitions><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="1.6*"/></Grid.ColumnDefinitions>
-              <StackPanel Spacing="4">
+              <Grid VerticalAlignment="Stretch">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                   <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
                 </StackPanel>
-                <local:BotonMano Click="EditarImagenEquipo_Click" Visibility="{Binding VisibilidadImagen}" HorizontalAlignment="Left" VerticalAlignment="Top" HorizontalContentAlignment="Left" VerticalContentAlignment="Top" Padding="0" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Editar imagen del equipo" ToolTipService.ToolTip="Editar imagen"><Image Source="{Binding ImagenBase64, Converter={StaticResource Base64ImageConverter}}" HorizontalAlignment="Left" VerticalAlignment="Top" MaxWidth="110" MaxHeight="75" Stretch="Uniform"/></local:BotonMano>
-                <TextBlock Text="Recursos compartidos..." FontWeight="SemiBold" FontSize="15" Margin="0,4,0,0"/>
-                <Border x:Name="MarcoRecursos" Tag="MarcoRecursos" SizeChanged="RecursosCompartidos_SizeChanged" Padding="10" MinHeight="125" Background="{ThemeResource DetalleRelleno}" BorderBrush="{ThemeResource DetalleBorde}" BorderThickness="1" CornerRadius="6">
+                <local:BotonMano Grid.Row="1" Margin="0,4,0,0" Click="EditarImagenEquipo_Click" Visibility="{Binding VisibilidadImagen}" HorizontalAlignment="Left" VerticalAlignment="Top" HorizontalContentAlignment="Left" VerticalContentAlignment="Top" Padding="0" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Editar imagen del equipo" ToolTipService.ToolTip="Editar imagen"><Image Source="{Binding ImagenBase64, Converter={StaticResource Base64ImageConverter}}" HorizontalAlignment="Left" VerticalAlignment="Top" MaxWidth="110" MaxHeight="75" Stretch="Uniform"/></local:BotonMano>
+                <TextBlock Grid.Row="2" Margin="0,4,0,0" Text="Recursos compartidos..." FontWeight="SemiBold" FontSize="15"/>
+                <Border Grid.Row="3" Margin="0,4,0,0" x:Name="MarcoRecursos" Tag="MarcoRecursos" VerticalAlignment="Stretch" Padding="10" MinHeight="125" Background="{ThemeResource DetalleRelleno}" BorderBrush="{ThemeResource DetalleBorde}" BorderThickness="1" CornerRadius="6">
                   <StackPanel Spacing="3">
                     <ItemsControl ItemsSource="{Binding RecursosCompartidos}">
                       <ItemsControl.ItemTemplate><DataTemplate>
@@ -141,7 +142,7 @@
                     <TextBlock Text="{Binding EstadoRecursos}" FontSize="12" Opacity="0.72" TextWrapping="Wrap"/>
                   </StackPanel>
                 </Border>
-              </StackPanel>
+              </Grid>
               <StackPanel Grid.Column="1" Spacing="6" Width="130">
                 <TextBlock Text="Instrumentos..." FontWeight="SemiBold" FontSize="15"/>
                 <Button Content="SSH" Tag="SSH" Click="InstrumentoEquipo_Click" HorizontalAlignment="Stretch"/>
@@ -151,9 +152,10 @@
                 <Button Content="RDP" Tag="RDP" Click="InstrumentoEquipo_Click" HorizontalAlignment="Stretch"/>
                 <Button Content="TeamViewer" Tag="TeamViewer" Click="InstrumentoEquipo_Click" HorizontalAlignment="Stretch" Visibility="{Binding VisibilidadTeamViewer}" IsEnabled="{Binding PuedeConectarTeamViewer}" ToolTipService.ToolTip="Conectar con TeamViewer"/>
               </StackPanel>
-              <StackPanel Grid.Column="2" Spacing="5">
+              <Grid Grid.Column="2" VerticalAlignment="Stretch">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <TextBlock Text="Pruebas" FontWeight="SemiBold" FontSize="15"/>
-                <Grid ColumnSpacing="8">
+                <Grid Grid.Row="1" Margin="0,5,0,0" ColumnSpacing="8">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                   <Button Content="Ping" Click="PingEquipo_Click" MinWidth="74" IsEnabled="{Binding PingDisponible}"/>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -161,14 +163,14 @@
                     <NumberBox Value="{Binding RepeticionesNumero, Mode=TwoWay}" Minimum="1" Maximum="100" Width="76" SpinButtonPlacementMode="Compact" IsEnabled="{Binding PingDisponible}"/>
                   </StackPanel>
                 </Grid>
-                <Button Content="STOP" Click="DetenerPingEquipo_Click" IsEnabled="{Binding PingEnCurso}" Width="74" Height="34" HorizontalAlignment="Left"/>
-                <Grid ColumnSpacing="8" Margin="0,4,0,0">
+                <Button Grid.Row="2" Margin="0,5,0,0" Content="STOP" Click="DetenerPingEquipo_Click" IsEnabled="{Binding PingEnCurso}" Width="74" Height="34" HorizontalAlignment="Left"/>
+                <Grid Grid.Row="3" Margin="0,5,0,0" ColumnSpacing="8">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <TextBlock Text="Resultados..." FontWeight="SemiBold" VerticalAlignment="Center"/>
                   <Button Grid.Column="1" Width="28" Height="24" Padding="0" Click="LimpiarResultadosEquipo_Click" ToolTipService.ToolTip="Limpiar resultados"><FontIcon Glyph="&#xE711;" FontSize="11"/></Button>
                 </Grid>
-                <Border Tag="MarcoResultados" SizeChanged="Resultados_SizeChanged" Padding="8" MinHeight="125" Background="{ThemeResource DetalleRelleno}" BorderBrush="{ThemeResource DetalleBorde}" BorderThickness="1" CornerRadius="6"><TextBlock Text="{Binding ResultadosPruebas, Mode=OneWay}" TextWrapping="Wrap" IsTextSelectionEnabled="True" FontFamily="Consolas" FontSize="12"/></Border>
-              </StackPanel>
+                <Border Grid.Row="4" Margin="0,5,0,0" Tag="MarcoResultados" VerticalAlignment="Stretch" Padding="8" MinHeight="125" Background="{ThemeResource DetalleRelleno}" BorderBrush="{ThemeResource DetalleBorde}" BorderThickness="1" CornerRadius="6"><TextBlock Text="{Binding ResultadosPruebas, Mode=OneWay}" TextWrapping="Wrap" IsTextSelectionEnabled="True" FontFamily="Consolas" FontSize="12"/></Border>
+              </Grid>
             </Grid>
           </Border>
         </StackPanel></DataTemplate></ListView.ItemTemplate>
