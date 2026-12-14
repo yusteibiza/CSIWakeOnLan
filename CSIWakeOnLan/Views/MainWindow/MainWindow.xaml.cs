@@ -240,7 +240,7 @@ public sealed partial class MainWindow : Window
         foreach (var control in new Control[]
         {
             BotonMenu, BotonInicio, BotonAnadir, BotonEditar, BotonEliminar, BotonAltaMasiva,
-            BotonEncenderTodos, BotonEncenderSeleccionados, BotonEncenderApagados, BotonComprobar,
+            BotonEncenderTodos, BotonEncenderSeleccionados, BotonEncenderApagados, BotonComprobar, BotonProgramaciones,
             BotonImportar, BotonExportar, BotonAyudaAcciones, BotonDeshacer, BotonRehacer, BotonGuardar
         })
             control.IsEnabled = libre;
@@ -419,7 +419,7 @@ public sealed partial class MainWindow : Window
         var bordeAccion = new SolidColorBrush(oscuro
             ? Windows.UI.Color.FromArgb(255, 64, 64, 64)
             : Windows.UI.Color.FromArgb(255, 208, 208, 208));
-        foreach (var boton in new[] { BotonEncenderTodos, BotonEncenderSeleccionados, BotonEncenderApagados, BotonComprobar, BotonImportar, BotonExportar, BotonAyudaAcciones })
+        foreach (var boton in new[] { BotonEncenderTodos, BotonEncenderSeleccionados, BotonEncenderApagados, BotonComprobar, BotonProgramaciones, BotonImportar, BotonExportar, BotonAyudaAcciones })
         {
             boton.Background = fondoAccion;
             boton.BorderBrush = bordeAccion;
@@ -479,7 +479,7 @@ public sealed partial class MainWindow : Window
         Agregar("Calculadora de subred", "Calcula red, máscara, broadcast, rango y número de hosts a partir de una IP y un prefijo CIDR. La ventana tiene tamaño fijo, no se puede redimensionar.");
         Agregar("Red local", "Muestra cada adaptador en una tarjeta: IPv4 y máscara, puerta de enlace, DNS, MAC, velocidad, servidor DHCP y estado. Cada tarjeta tiene un icono para copiar solo su información; en el pie, «Copiar todo al portapapeles» copia todas las tarjetas. La barra de desplazamiento queda separada de las tarjetas.");
         Agregar("Programar encendido", "Abre el formulario de programación del equipo seleccionado: activa el encendido automático y elige entre repetir por días de la semana (con hora) o una fecha y hora concretas (por ejemplo, 20/12/2026 a las 17:00). La fecha puntual se envía una sola vez y luego se desactiva sola. El formulario solo tiene Cerrar: al cerrarlo, la programación queda como cambio pendiente y no se aplica hasta pulsar Guardar en la ventana principal. Se admiten hasta 5 minutos de margen. Los equipos programados muestran el reloj y su horario en la columna PROGRAMACIÓN y aparecen en Utilidades > Programaciones activas.");
-        Agregar("Programaciones activas", "Lista los equipos con programación activa; desde ahí puedes editarla o desactivarla. La programación se ejecuta mientras la aplicación esté abierta o minimizada en la bandeja; si se cierra del todo, no puede enviar el encendido. Se admite un margen de 5 minutos por si el equipo estaba ocupado o la aplicación se abrió justo después.");
+        Agregar("Programaciones activas", "Lista los equipos con programación activa; desde ahí puedes editarla o desactivarla. También se abre desde el botón Programaciones activas de la barra de acciones. La programación se ejecuta mientras la aplicación esté abierta o minimizada en la bandeja; si se cierra del todo, no puede enviar el encendido. Se admite un margen de 5 minutos por si el equipo estaba ocupado o la aplicación se abrió justo después.");
         Agregar("Informe de red", "Exporta la lista a HTML o CSV con nombre, IP, MAC, puerto, estado, TeamViewer y notas.");
         Agregar("Historial de operaciones", "Registro con hora de encendidos, comprobaciones, escaneos, listas guardadas/cargadas y utilidades.");
         Agregar("Importar equipos", "Las tres importaciones añaden equipos a la lista que ya está abierta y no tocan el archivo .jeq hasta que pulses Guardar. La operación se puede cancelar con Esc. Los equipos duplicados por IP, por nombre (sin distinguir mayúsculas) o por MAC se omiten, tanto frente a la lista actual como frente a las filas anteriores del mismo archivo; una MAC desconocida no cuenta como duplicado. Al terminar se muestra un resumen con los añadidos, los duplicados y las filas válidas; si no se reconoce ninguna fila, la aplicación avisa y no importa nada a medias. Si la cabecera incluye TeamViewer o ID TeamViewer, se importa también el ID numérico.");

@@ -205,7 +205,8 @@ dentro de casa o por VPN; el router se encarga de enviar el puerto externo a esa
 
 ### Escritorio
 
-- **Ver equipos** para la tabla; **Panel de control** para las métricas y acciones rápidas.
+- **Ver equipos** para la tabla; **Panel de control** para las métricas y acciones rápidas. En la
+  barra de acciones también está **Programaciones activas**, entre Comprobar estado e Importar lista.
 - Puedes arrastrar un archivo `.jeq` desde el Explorador y soltarlo sobre la ventana principal; se
   carga igual que **Importar lista**. Antes de sustituir la lista actual se avisa de que, si no está
   guardada, se perderá.
