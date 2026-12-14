@@ -17,13 +17,7 @@ public sealed partial class MainWindow
 
     private void RecursosCompartidos_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (sender is not FrameworkElement recursos) return;
-        FrameworkElement? detalle = recursos;
-        while (detalle is not null && detalle.Tag as string != "DetalleEquipo")
-            detalle = VisualTreeHelper.GetParent(detalle) as FrameworkElement;
-        if (detalle is null) return;
-        var resultados = BuscarPorTag<Border>(detalle, "MarcoResultados");
-        if (resultados is not null) resultados.MinHeight = Math.Max(125, e.NewSize.Height);
+        if (sender is FrameworkElement elemento) AjustarAlturasDetalle(elemento);
     }
 
     private static T? BuscarPorTag<T>(DependencyObject raiz, string tag) where T : FrameworkElement
@@ -41,14 +35,42 @@ public sealed partial class MainWindow
 
     private void Resultados_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (sender is not FrameworkElement resultados) return;
-        FrameworkElement? detalle = resultados;
+        if (sender is FrameworkElement elemento) AjustarAlturasDetalle(elemento);
+    }
+
+    /// <summary>
+    /// Hace que el cuadro de recursos compartidos y el de resultados terminen a
+    /// la misma altura, aunque uno empiece más arriba que el otro (por ejemplo,
+    /// cuando el equipo no tiene imagen).
+    /// </summary>
+    private void AjustarAlturasDetalle(FrameworkElement origen)
+    {
+        FrameworkElement? detalle = origen;
         while (detalle is not null && detalle.Tag as string != "DetalleEquipo")
             detalle = VisualTreeHelper.GetParent(detalle) as FrameworkElement;
         if (detalle is null) return;
         var recursos = BuscarPorTag<Border>(detalle, "MarcoRecursos");
-        if (recursos is not null && recursos.MinHeight < e.NewSize.Height)
-            recursos.MinHeight = Math.Max(125, e.NewSize.Height);
+        var resultados = BuscarPorTag<Border>(detalle, "MarcoResultados");
+        if (recursos is null || resultados is null) return;
+
+        var abajoRecursos = AbajoRelativo(recursos, detalle);
+        var abajoResultados = AbajoRelativo(resultados, detalle);
+        if (abajoRecursos + 1.0 < abajoResultados)
+        {
+            var nueva = recursos.MinHeight + (abajoResultados - abajoRecursos);
+            if (nueva > recursos.MinHeight + 1.0) recursos.MinHeight = Math.Max(125, nueva);
+        }
+        else if (abajoResultados + 1.0 < abajoRecursos)
+        {
+            var nueva = resultados.MinHeight + (abajoRecursos - abajoResultados);
+            if (nueva > resultados.MinHeight + 1.0) resultados.MinHeight = Math.Max(125, nueva);
+        }
+    }
+
+    private static double AbajoRelativo(FrameworkElement elemento, UIElement relativo)
+    {
+        var transformacion = elemento.TransformToVisual(relativo);
+        return transformacion.TransformPoint(new Windows.Foundation.Point(0, elemento.ActualHeight)).Y;
     }
 
     private void DetalleBorder_PointerWheel(object sender, PointerRoutedEventArgs e)    {
