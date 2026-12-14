@@ -271,8 +271,8 @@ public sealed class EditorImagenWindow : Window
         info.Children.Add(_aviso);
         pie.Children.Add(info);
         var botones = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-        botones.Children.Add(_cancelar);
         botones.Children.Add(_guardar);
+        botones.Children.Add(_cancelar);
         Grid.SetColumn(botones, 1);
         pie.Children.Add(botones);
         Grid.SetRow(pie, 3);
