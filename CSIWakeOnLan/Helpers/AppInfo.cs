@@ -6,7 +6,7 @@ namespace CSIWakeOnLan;
 /// <summary>Datos de la aplicación que se muestran en «Acerca de» y en el pie del panel de control.</summary>
 internal static class AppInfo
 {
-    /// <summary>Número de versión y etiqueta (por ejemplo, «1.0.0 · Beta 1»).</summary>
+    /// <summary>Número de versión y, si existe, etiqueta adicional (por ejemplo, «1.0.0 · Beta 1»).</summary>
     public static string Version { get; } = ObtenerVersion();
 
     /// <summary>Sistema operativo, compilación y arquitectura del proceso.</summary>
@@ -37,7 +37,7 @@ internal static class AppInfo
                 : version.ToString(2);
             var informativa = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
             informativa = informativa?.Split('+')[0].Trim();
-            return string.IsNullOrWhiteSpace(informativa) ? numero : $"{numero} · {informativa}";
+            return string.IsNullOrWhiteSpace(informativa) || string.Equals(informativa, numero, StringComparison.OrdinalIgnoreCase) ? numero : $"{numero} · {informativa}";
         }
         catch (Exception)
         {
