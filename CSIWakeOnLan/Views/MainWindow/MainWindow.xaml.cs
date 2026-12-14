@@ -489,9 +489,9 @@ public sealed partial class MainWindow : Window
         Agregar("Escanear red", "Antes de empezar avisa: sustituye la lista por una nueva en memoria y el archivo actual no se modifica. Pulsa Intro en Desde o Hasta para iniciarlo. Toma el nombre por DNS y la MAC de la tabla ARP de cada equipo que responde; si una IP no responde, queda como UNKNOW con la MAC desconocida. Si cancelas, se conservan los equipos encontrados hasta ese momento; la nueva lista queda sin archivo hasta que la guardes.");
         Agregar("Comprobar estado", "Actualiza la columna ESTADO, pero no marca la lista como modificada ni guarda cambios por sí sola. Si un equipo responde y su MAC aún es desconocida, la completa desde la tabla ARP en ese momento.");
         Agregar("Menú", "Abre las operaciones de equipos, las utilidades y las opciones de la aplicación.");
-        Agregar("Encender todos", "Envía la señal Wake-on-LAN a todos los equipos de la lista.");
-        Agregar("Seleccionados", "Envía la señal solo a los equipos marcados en la columna SEL.");
-        Agregar("Apagados", "Envía la señal solo a los equipos que aparecen como apagados. Actualiza su estado con «Comprobar estado».");
+        Agregar("Encender todos", "Envía la señal Wake-on-LAN a todos los equipos de la lista, estén seleccionados o no.");
+        Agregar("Encender seleccionados", "Envía la orden de encendido solo a los equipos marcados en la columna SEL.");
+        Agregar("Encender apagados", "Envía la orden de encendido a todos los equipos que aparecen como apagados, estén seleccionados o no. Actualiza su estado con «Comprobar estado».");
         Agregar("Sondeo tras encender", "Al encender un equipo, CSIWakeOnLan comprueba solo ese equipo cada 2 segundos, sin esperar al sondeo general. En cuanto responde, lo marca como encendido y publica el cambio para el móvil; si no responde en 2 minutos, deja de comprobarlo. También se aplica cuando el encendido llega desde el móvil o desde una programación. Si hay muchos encendidos a la vez, el sondeo rápido se limita a los primeros 16 equipos y el resto se actualiza con el sondeo normal.");
         Agregar("Comprobar estado · Todos", "Comprueba uno por uno todos los equipos de la lista, muestra y resalta la fila que se está comprobando y actualiza la columna ESTADO.");
         Agregar("Comprobar estado · Solo seleccionados", "Comprueba únicamente los equipos marcados en la columna SEL. Durante el proceso muestra cada fila y actualiza su estado. Si no hay ninguno marcado, esta opción aparece desactivada.");
