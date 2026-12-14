@@ -106,6 +106,10 @@ public static class ImportacionService
                     notas = campos[indiceNotas].Trim();
             }
 
+            var teamViewerId = mapa?.TeamViewer is int columnaTeamViewer && columnaTeamViewer < campos.Count
+                ? NormalizarTeamViewerId(campos[columnaTeamViewer])
+                : "";
+
             lista.Add(new Equipo
             {
                 Nombre = nombre,
@@ -113,6 +117,7 @@ public static class ImportacionService
                 MAC = mac,
                 Puerto = 7,
                 Estado = estado,
+                TeamViewerId = teamViewerId,
                 Notas = notas
             });
         }
@@ -148,6 +153,14 @@ public static class ImportacionService
             if (string.IsNullOrWhiteSpace(notas)) atributos.TryGetValue("comment", out notas);
             if (string.IsNullOrWhiteSpace(notas)) atributos.TryGetValue("notes", out notas);
 
+            var teamViewerId = "";
+            foreach (var clave in new[] { "teamviewer", "teamviewerid", "idteamviewer" })
+            {
+                if (!atributos.TryGetValue(clave, out var valorTeamViewer)) continue;
+                teamViewerId = NormalizarTeamViewerId(valorTeamViewer);
+                if (teamViewerId.Length > 0) break;
+            }
+
             lista.Add(new Equipo
             {
                 IP = ip,
@@ -155,6 +168,7 @@ public static class ImportacionService
                 MAC = macFinal,
                 Puerto = 7,
                 Estado = EsActivo(estado ?? ""),
+                TeamViewerId = teamViewerId,
                 Notas = (notas ?? "").Trim()
             });
         }
@@ -167,6 +181,7 @@ public static class ImportacionService
         public int? Nombre;
         public int? Mac;
         public int? Estado;
+        public int? TeamViewer;
         public int? Notas;
     }
 
@@ -185,6 +200,8 @@ public static class ImportacionService
                 mapa.Estado = i;
             else if (mapa.Nombre is null && (nombre is "name" or "nombre" or "host" or "hostname" or "host name" or "equipo" or "nombre de equipo" or "nombre del equipo" or "device name"))
                 mapa.Nombre = i;
+            else if (mapa.TeamViewer is null && (nombre is "teamviewer" or "team viewer" or "id teamviewer" or "id de teamviewer" or "teamviewer id" or "teamviewerid" or "idteamviewer"))
+                mapa.TeamViewer = i;
             else if (mapa.Notas is null && (nombre.Contains("comment") || nombre.Contains("comentario") || nombre.Contains("notas") || nombre.Contains("notes") || nombre.Contains("observaciones")))
                 mapa.Notas = i;
         }
@@ -252,6 +269,13 @@ public static class ImportacionService
         if (texto.Contains("activ") || texto.Contains("alive") || texto.Contains("encend") || texto.Contains("online") || texto.Contains("conect"))
             return true;
         return false;
+    }
+
+    private static string NormalizarTeamViewerId(string? valor)
+    {
+        var texto = (valor ?? "").Trim();
+        if (texto.Length == 0) return "";
+        return texto.All(c => char.IsDigit(c) || char.IsWhiteSpace(c)) ? texto : "";
     }
 
     private static string NormalizarTexto(string? valor)

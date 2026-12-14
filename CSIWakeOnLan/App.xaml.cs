@@ -22,6 +22,15 @@ public partial class App : Application
     private static extern bool ShowWindow(nint hWnd, int nCmdShow);
 
     [DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(nint hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(nint hWnd, out RECT rect);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT { public int Left, Top, Right, Bottom; }
+
+    [DllImport("user32.dll")]
     private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, nint lParam);
 
     [DllImport("user32.dll")]
@@ -47,12 +56,14 @@ public partial class App : Application
     {
         try
         {
+            var iniciarEnBandeja = InicioAutomatico.IniciadoEnBandeja;
             // Una sola copia de CSIWakeOnLan: si ya hay una abierta, se trae su
-            // ventana al frente en lugar de abrir otra.
+            // ventana al frente en lugar de abrir otra. Si se lanza al iniciar
+            // Windows, no se muestra nada porque ya está en ejecución.
             _instancia = new Mutex(true, NombreMutex, out var primera);
             if (!primera)
             {
-                ActivarVentanaExistente();
+                if (!iniciarEnBandeja) ActivarVentanaExistente();
                 Environment.Exit(0);
                 return;
             }
@@ -74,6 +85,12 @@ public partial class App : Application
                 temporizador.Stop();
                 try
                 {
+                    if (iniciarEnBandeja)
+                    {
+                        // Inicio con Windows: se deja solo el icono en la bandeja.
+                        BandejaSistema.OcultarAlInicio(posicion.X, posicion.Y, tamano.Width, tamano.Height);
+                        return;
+                    }
                     app.MoveAndResize(new Windows.Graphics.RectInt32(posicion.X, posicion.Y, tamano.Width, tamano.Height));
                     var hwnd = WindowNative.GetWindowHandle(ventana);
                     SetWindowPos(hwnd, (nint)(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
@@ -100,10 +117,29 @@ public partial class App : Application
             {
                 GetWindowThreadProcessId(h, out var pid);
                 if (pid == actual || GetWindowTextLength(h) == 0) return true;
+                try
+                {
+                    using var proceso = System.Diagnostics.Process.GetProcessById((int)pid);
+                    if (!proceso.ProcessName.Equals("CSIWakeOnLan", StringComparison.OrdinalIgnoreCase)) return true;
+                }
+                catch (Exception) { return true; }
                 encontrada = h;
                 return false;
             }, 0);
             if (encontrada == 0) return;
+            var fueraDePantalla = GetWindowRect(encontrada, out var rect) &&
+                (rect.Right <= rect.Left || rect.Bottom <= rect.Top || rect.Left <= -10000 || rect.Top <= -10000);
+            if (!IsWindowVisible(encontrada) || fueraDePantalla)
+            {
+                // La ventana puede estar oculta en la bandeja (o fuera de pantalla
+                // al arrancar con Windows): se coloca en su última posición guardada.
+                var opciones = AppOptions.Cargar();
+                var ancho = opciones.VentanaAncho is >= 500 and <= 10000 ? opciones.VentanaAncho : 1200;
+                var alto = opciones.VentanaAlto is >= 350 and <= 10000 ? opciones.VentanaAlto : 800;
+                var x = opciones.VentanaAncho is >= 500 and <= 10000 ? opciones.VentanaX : 100;
+                var y = opciones.VentanaAlto is >= 350 and <= 10000 ? opciones.VentanaY : 100;
+                SetWindowPos(encontrada, 0, x, y, ancho, alto, 0x0010);
+            }
             ShowWindow(encontrada, 9); // SW_RESTORE
             SetWindowPos(encontrada, (nint)(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040);
             SetForegroundWindow(encontrada);

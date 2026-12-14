@@ -296,6 +296,8 @@ public sealed partial class MainWindow
         if (equipo is null) { await Aviso(tipo, "Selecciona un equipo de la tabla."); return; }
         if (tipo == "TeamViewer")
         {
+            if (!equipo.PuedeApagar)
+            { await Aviso("TeamViewer", "El equipo servidor no puede conectarse a sí mismo con TeamViewer desde aquí."); return; }
             if (!TeamViewerService.EstaInstalado)
             { await Aviso("TeamViewer", "No se ha encontrado TeamViewer instalado en este equipo."); return; }
             if (string.IsNullOrWhiteSpace(equipo.TeamViewerId))
@@ -689,7 +691,7 @@ public sealed partial class MainWindow
         pestanas.TabItems.Add(Pestana("Inicio", "\uE80F", Seccion("\uE80F", "Inicio y tabla", "Ajusta el inicio y las acciones visibles en la lista.",
             [("Cargar la última lista al inicio", "Al abrir el programa, importa la última lista guardada si el archivo todavía existe."),
              ("Preguntar antes de salir", "Pide confirmación al elegir Terminar desde el menú."),
-             ("Iniciar con Windows", "Registra la aplicación para que se abra automáticamente al iniciar sesión en Windows. Se aplica al usuario actual y no necesita permisos de administrador."),
+             ("Iniciar con Windows", "Registra la aplicación para que se abra automáticamente al iniciar sesión en Windows. Se aplica al usuario actual y no necesita permisos de administrador. Al arrancar con Windows se inicia directamente en la bandeja del sistema, sin mostrar la ventana; al abrir CSIWakeOnLan manualmente sí se muestra la ventana."),
              ("Minimizar a la bandeja del sistema", "Al minimizar, la ventana se oculta de la barra de tareas y deja un icono en la bandeja del sistema. Desde su menú puedes volver a mostrarla o ejecutar acciones rápidas."),
              ("Mostrar botón de encendido rápido", "Muestra u oculta el botón de encendido individual en la columna Acción de la tabla. El botón de comprobar estado sigue disponible.")],
             inicio, preguntar, iniciarWindows, minimizarBandeja, columna)));
@@ -874,7 +876,7 @@ public sealed partial class MainWindow
         _opciones.RedirigirUnidadesRdp = unidadesRdp.IsChecked.GetValueOrDefault(); _opciones.RedirigirImpresorasRdp = impresorasRdp.IsChecked.GetValueOrDefault(); _opciones.RedirigirPuertosRdp = puertosRdp.IsChecked.GetValueOrDefault();
         try { _opciones.Guardar(); } catch (IOException ex) { await Aviso("Opciones", ex.Message); }
         InicioAutomatico.Aplicar(_opciones.IniciarConWindows);
-        BandejaSistema.Actualizar(_opciones.MinimizarABandeja);
+        BandejaSistema.Actualizar(_opciones.MinimizarABandeja, InicioAutomatico.IniciadoEnBandeja);
         await AplicarApiAsync();
         Root.RequestedTheme = _opciones.Tema switch { 1 => ElementTheme.Light, 2 => ElementTheme.Dark, _ => ElementTheme.Default };
         _geoWindow?.ApplyTheme(Root.RequestedTheme);

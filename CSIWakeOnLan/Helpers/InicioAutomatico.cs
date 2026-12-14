@@ -7,6 +7,11 @@ internal static class InicioAutomatico
 {
     private const string Clave = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string Nombre = "CSIWakeOnLan";
+    public const string ArgumentoBandeja = "--bandeja";
+
+    /// <summary>Indica si la aplicación se ha lanzado desde el inicio automático de Windows.</summary>
+    public static bool IniciadoEnBandeja =>
+        Array.Exists(Environment.GetCommandLineArgs(), a => a.Equals(ArgumentoBandeja, StringComparison.OrdinalIgnoreCase));
 
     public static void Aplicar(bool activar)
     {
@@ -18,7 +23,7 @@ internal static class InicioAutomatico
             {
                 var ruta = Environment.ProcessPath;
                 if (!string.IsNullOrWhiteSpace(ruta))
-                    clave.SetValue(Nombre, $"\"{ruta}\"");
+                    clave.SetValue(Nombre, $"\"{ruta}\" {ArgumentoBandeja}");
             }
             else
             {

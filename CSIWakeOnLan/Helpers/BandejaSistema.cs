@@ -129,11 +129,25 @@ internal static class BandejaSistema
         if (_hwnd != IntPtr.Zero) SetWindowSubclass(_hwnd, _procedimiento, (UIntPtr)3, UIntPtr.Zero);
     }
 
-    public static void Actualizar(bool minimizarBandeja)
+    public static void Actualizar(bool minimizarBandeja, bool forzarIcono = false)
     {
         _minimizarBandeja = minimizarBandeja;
-        if (minimizarBandeja) Agregar();
+        if (minimizarBandeja || forzarIcono) Agregar();
         else Quitar();
+    }
+
+    /// <summary>
+    /// Oculta la ventana al arrancar con Windows, dejando solo el icono de la
+    /// bandeja. Guarda la posición para restaurarla al pulsar el icono.
+    /// </summary>
+    public static void OcultarAlInicio(int x, int y, int ancho, int alto)
+    {
+        if (_hwnd == IntPtr.Zero) return;
+        _rectoVentana = new RECT { Left = x, Top = y, Right = x + ancho, Bottom = y + alto };
+        Agregar();
+        ShowWindow(_hwnd, SW_HIDE);
+        InicializarTaskbar();
+        _taskbar?.DeleteTab(_hwnd);
     }
 
     public static void Cerrar() => Quitar();

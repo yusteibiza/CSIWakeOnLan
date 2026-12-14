@@ -215,6 +215,12 @@ dentro de casa o por VPN; el router se encarga de enviar el puerto externo a esa
 - Selección múltiple para operaciones por lotes.
 - El equipo servidor está protegido: sus acciones están en gris.
 - La API solo responde con la aplicación abierta o en la bandeja.
+- Con **Iniciar con Windows** activado, la aplicación arranca directamente en la bandeja del
+  sistema, sin mostrar la ventana. Al abrirla a mano sí se muestra la ventana normal.
+- Cada fila tiene un botón **TeamViewer** en la columna Acción, desactivado si el equipo no tiene
+  ID de TeamViewer o si es el equipo servidor. Al guardar un ID en la ficha, el botón se activa en
+  el resto de equipos. La columna **TEAMVIEWER**, antes de ESTADO, muestra el ID. El botón Programar
+  y las cabeceras ordenables usan cursor de mano.
 
 ### Móvil
 

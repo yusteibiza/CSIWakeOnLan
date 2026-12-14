@@ -25,6 +25,7 @@ public sealed partial class MainWindow
         OrdenIP.Text = _columnaOrden == "IP" ? Flecha() : "";
         OrdenMAC.Text = _columnaOrden == "MAC" ? Flecha() : "";
         OrdenPuerto.Text = _columnaOrden == "Puerto" ? Flecha() : "";
+        OrdenTeamViewer.Text = _columnaOrden == "TeamViewer" ? Flecha() : "";
         OrdenEstado.Text = _columnaOrden == "Estado" ? Flecha() : "";
     }
 
@@ -38,6 +39,7 @@ public sealed partial class MainWindow
             "IP" => Comparer<Equipo>.Create((a, b) => CompararIP(a.IP, b.IP)),
             "MAC" => Comparer<Equipo>.Create((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.MAC, b.MAC)),
             "Puerto" => Comparer<Equipo>.Create((a, b) => a.Puerto.CompareTo(b.Puerto)),
+            "TeamViewer" => Comparer<Equipo>.Create((a, b) => StringComparer.CurrentCultureIgnoreCase.Compare(a.TeamViewerId, b.TeamViewerId)),
             "Estado" => Comparer<Equipo>.Create((a, b) => a.Estado.CompareTo(b.Estado)),
             _ => null
         };

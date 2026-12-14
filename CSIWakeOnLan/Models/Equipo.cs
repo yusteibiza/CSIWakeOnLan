@@ -60,7 +60,10 @@ public sealed class Equipo : INotifyPropertyChanged
         set
         {
             if (Cambiar(ref _teamViewerId, value ?? ""))
+            {
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TieneTeamViewerId)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PuedeConectarTeamViewer)));
+            }
         }
     }
     public string TeamViewerPassword
@@ -117,7 +120,11 @@ public sealed class Equipo : INotifyPropertyChanged
     public bool PuedeApagar
     {
         get => _puedeApagar;
-        set => Cambiar(ref _puedeApagar, value);
+        set
+        {
+            if (!Cambiar(ref _puedeApagar, value)) return;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PuedeConectarTeamViewer)));
+        }
     }
     [JsonIgnore] public Visibility VisibilidadDetalle => Expandido ? Visibility.Visible : Visibility.Collapsed;
     [JsonIgnore] public string IconoExpansion => Expandido ? "\uE70D" : "\uE76C";
@@ -144,6 +151,8 @@ public sealed class Equipo : INotifyPropertyChanged
         set => Cambiar(ref _visibilidadTeamViewer, value);
     }
     [JsonIgnore] public bool TieneTeamViewerId => !string.IsNullOrWhiteSpace(TeamViewerId);
+    /// <summary>El servidor no puede conectarse a sí mismo con TeamViewer desde la tabla.</summary>
+    [JsonIgnore] public bool PuedeConectarTeamViewer => PuedeApagar && TieneTeamViewerId;
     public bool ProgramacionActiva
     {
         get => _programacionActiva;

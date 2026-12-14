@@ -15,6 +15,7 @@ public sealed partial class MainWindow
         ("DIRECCIÓN IP", "IP"),
         ("MAC", "MAC"),
         ("UDP", "Puerto"),
+        ("TEAMVIEWER", "TeamViewer"),
         ("ESTADO", "Estado"),
         ("NOTAS", "Notas")
     ];
@@ -42,6 +43,7 @@ public sealed partial class MainWindow
         "IP" => equipo.IP,
         "MAC" => equipo.MAC,
         "Puerto" => equipo.Puerto.ToString(),
+        "TeamViewer" => equipo.TeamViewerId,
         "Estado" => equipo.EstadoTexto,
         "Notas" => equipo.Notas,
         _ => ""
