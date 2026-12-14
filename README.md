@@ -207,7 +207,8 @@ dentro de casa o por VPN; el router se encarga de enviar el puerto externo a esa
 
 - **Ver equipos** para la tabla; **Panel de control** para las métricas y acciones rápidas.
 - Puedes arrastrar un archivo `.jeq` desde el Explorador y soltarlo sobre la ventana principal; se
-  carga igual que **Importar lista**.
+  carga igual que **Importar lista**. Antes de sustituir la lista actual se avisa de que, si no está
+  guardada, se perderá.
 - Encender, apagar o comprobar un equipo desde la columna Acción.
 - Al encender, CSIWakeOnLan comprueba solo ese equipo cada 2 segundos durante un máximo de 2
   minutos, sin esperar al sondeo general. En cuanto responde, lo marca encendido y publica el

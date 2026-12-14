@@ -107,6 +107,43 @@ public sealed partial class MainWindow
         return !_cambiosPendientes || await GuardarListaAsync();
     }
 
+    private async Task<bool> ConfirmarSustitucionAsync(string nuevaRuta)
+    {
+        var actual = _ruta is null ? "la lista actual" : $"«{Path.GetFileName(_ruta)}»";
+        var nueva = $"«{Path.GetFileName(nuevaRuta)}»";
+        var mensaje = $"La lista actual {actual} va a ser sustituida por {nueva}. " +
+            "Si la lista actual no se ha guardado, se perderá.";
+        var dialogo = new ContentDialog
+        {
+            Title = "Sustituir lista",
+            Content = mensaje,
+            CloseButtonText = "Cancelar",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = Root.XamlRoot,
+            RequestedTheme = Root.ActualTheme
+        };
+
+        if (_cambiosPendientes)
+        {
+            mensaje += " Hay cambios sin guardar en la lista actual.";
+            dialogo.Content = mensaje;
+            dialogo.PrimaryButtonText = "Guardar y sustituir";
+            dialogo.SecondaryButtonText = "Sustituir sin guardar";
+            var resultado = await dialogo.ShowAsync();
+            if (resultado == ContentDialogResult.None) return false;
+            if (resultado == ContentDialogResult.Secondary)
+            {
+                _cambiosPendientes = false;
+                ActualizarIndicadorCambios();
+                return true;
+            }
+            return await GuardarListaAsync();
+        }
+
+        dialogo.PrimaryButtonText = "Sustituir";
+        return await dialogo.ShowAsync() == ContentDialogResult.Primary;
+    }
+
     private async Task<bool> ConfirmarCambiosAsync()
     {
         if (!_cambiosPendientes) return true;
