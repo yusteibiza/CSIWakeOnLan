@@ -55,6 +55,67 @@ internal static class WindowEffects
     [DllImport("user32.dll")]
     private static extern bool SetWindowPos(nint hWnd, nint insertAfter, int x, int y, int cx, int cy, uint flags);
 
+    [DllImport("user32.dll")]
+    private static extern nint GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern bool BringWindowToTop(nint hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern nint SetActiveWindow(nint hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(nint hWnd, out uint lpdwProcessId);
+
+    [DllImport("user32.dll")]
+    private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
+
+    /// <summary>
+    /// Fuerza que la ventana hija quede activa y en primer plano nada más
+    /// mostrarse, para que el primer clic en sus botones no se consuma solo
+    /// activando la ventana.
+    /// </summary>
+    private static void ForzarPrimerPlano(Window window)
+    {
+        try
+        {
+            var hwnd = WindowNative.GetWindowHandle(window);
+            var hiloActual = GetCurrentThreadId();
+            var primerPlano = GetForegroundWindow();
+            var hiloPrimerPlano = primerPlano != 0 ? GetWindowThreadProcessId(primerPlano, out _) : 0;
+            var adjuntado = false;
+            try
+            {
+                if (hiloPrimerPlano != 0 && hiloPrimerPlano != hiloActual)
+                    adjuntado = AttachThreadInput(hiloActual, hiloPrimerPlano, true);
+                BringWindowToTop(hwnd);
+                SetActiveWindow(hwnd);
+                SetForegroundWindow(hwnd);
+            }
+            finally
+            {
+                if (adjuntado) AttachThreadInput(hiloActual, hiloPrimerPlano, false);
+            }
+            window.Activate();
+        }
+        catch (Exception) { }
+    }
+
+    private static void ReforzarActivacion(Window window)
+    {
+        ForzarPrimerPlano(window);
+        var refuerzo = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(70) };
+        refuerzo.Tick += (_, _) =>
+        {
+            refuerzo.Stop();
+            ForzarPrimerPlano(window);
+        };
+        refuerzo.Start();
+    }
+
     /// <summary>Configura los botones de una ventana que se mostrará más adelante.</summary>
     public static void Preparar(Window window, bool permitirMaximizar = false) =>
         AjustarBotones(window, permitirMaximizar);
@@ -74,6 +135,7 @@ internal static class WindowEffects
         window.Activate();
         SetForegroundWindow(hwnd);
         SetWindowPos(hwnd, (nint)(-2), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+        ReforzarActivacion(window);
         if (propietario != 0)
             window.Closed += (_, _) =>
             {
@@ -115,6 +177,7 @@ internal static class WindowEffects
                 SetWindowPos(hwnd, (nint)(-2), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
                 // Se reaplica ya visible para que el marco se redibuje con los botones correctos.
                 AjustarBotones(window, permitirMaximizar);
+                ReforzarActivacion(window);
             }
             catch (Exception) { }
         };
