@@ -49,6 +49,7 @@ public sealed class EditorImagenWindow : Window
     private readonly Button _guardar = new() { Content = "Guardar", MinWidth = 120 };
     private readonly Button _cancelar = new() { Content = "Cancelar", MinWidth = 120 };
     private readonly TaskCompletionSource<byte[]?> _resultado = new();
+    private readonly UIElement? _contenidoPropietario;
     private BitmapRotation _rotacion = BitmapRotation.None;
     private BitmapFlip _volteo = BitmapFlip.None;
     private SoftwareBitmap? _bitmap;
@@ -66,6 +67,8 @@ public sealed class EditorImagenWindow : Window
     {
         _original = original;
         _colorEnfasis = colorEnfasis;
+        _contenidoPropietario = owner.Content as UIElement;
+        if (_contenidoPropietario is not null) _contenidoPropietario.IsHitTestVisible = false;
         Title = "Imagen · CSIWakeOnLan";
         _raiz.RequestedTheme = tema;
         Content = _raiz;
@@ -169,6 +172,7 @@ public sealed class EditorImagenWindow : Window
         _raiz.Loaded += async (_, _) => await ActualizarVistaAsync();
         Closed += (_, _) =>
         {
+            if (_contenidoPropietario is not null) _contenidoPropietario.IsHitTestVisible = true;
             _bitmap?.Dispose();
             _bitmap = null;
             _resultado.TrySetResult(null);
