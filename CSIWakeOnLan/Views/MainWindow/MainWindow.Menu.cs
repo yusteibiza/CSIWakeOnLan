@@ -780,8 +780,8 @@ public sealed partial class MainWindow
         AccentTheme.Apply(guardar, _opciones.ColorEnfasis, Root.ActualTheme == ElementTheme.Dark);
         foreach (var tarjeta in tarjetasColor)
             tarjeta.Click += (_, _) => AccentTheme.Apply(guardar, colorSeleccionado, Root.ActualTheme == ElementTheme.Dark);
-        botones.Children.Add(cancelar);
         botones.Children.Add(guardar);
+        botones.Children.Add(cancelar);
         Grid.SetRow(botones, 3);
         marco.Children.Add(botones);
         marco.RequestedTheme = Root.RequestedTheme;
