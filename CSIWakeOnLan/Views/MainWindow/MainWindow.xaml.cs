@@ -2,6 +2,7 @@ using CSIWakeOnLan.Models;
 using CSIWakeOnLan.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Windows.Storage.Pickers;
 using WinRT.Interop;
 using System.Collections.ObjectModel;
@@ -191,6 +192,52 @@ public sealed partial class MainWindow : Window
         ActualizarIndicadorCambios();
         SincronizarTiempoReal();
         PublicarApi();
+    }
+
+    private bool _actualizandoBarraAcciones;
+
+    private void Acciones_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (ScrollAcciones is null || PanelAcciones is null || BarraAcciones is null) return;
+        var viewport = ScrollAcciones.ViewportWidth;
+        var contenido = Math.Max(PanelAcciones.ActualWidth, ScrollAcciones.ExtentWidth);
+        var maximo = Math.Max(0, Math.Max(ScrollAcciones.ScrollableWidth, contenido - viewport));
+        if (maximo <= 0.5)
+        {
+            if (BarraAcciones.Visibility != Visibility.Collapsed) BarraAcciones.Visibility = Visibility.Collapsed;
+            return;
+        }
+        _actualizandoBarraAcciones = true;
+        try
+        {
+            BarraAcciones.Visibility = Visibility.Visible;
+            BarraAcciones.Maximum = maximo;
+            BarraAcciones.ViewportSize = Math.Max(1, viewport);
+            BarraAcciones.LargeChange = Math.Max(1, viewport * 0.8);
+            BarraAcciones.SmallChange = 24;
+            BarraAcciones.Value = Math.Clamp(ScrollAcciones.HorizontalOffset, 0, maximo);
+        }
+        finally { _actualizandoBarraAcciones = false; }
+    }
+
+    private void ScrollAcciones_ViewChanged(object sender, ScrollViewerViewChangedEventArgs e)
+    {
+        if (BarraAcciones is null || _actualizandoBarraAcciones) return;
+        _actualizandoBarraAcciones = true;
+        try
+        {
+            if (BarraAcciones.Visibility == Visibility.Visible)
+                BarraAcciones.Value = Math.Clamp(ScrollAcciones.HorizontalOffset, 0, BarraAcciones.Maximum);
+        }
+        finally { _actualizandoBarraAcciones = false; }
+    }
+
+    private void BarraAcciones_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (_actualizandoBarraAcciones || ScrollAcciones is null) return;
+        _actualizandoBarraAcciones = true;
+        try { ScrollAcciones.ChangeView(e.NewValue, null, null, true); }
+        finally { _actualizandoBarraAcciones = false; }
     }
 
     private void ActualizarResumenEstado(int visibles)
