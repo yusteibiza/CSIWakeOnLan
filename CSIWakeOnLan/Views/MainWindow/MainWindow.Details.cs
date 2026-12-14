@@ -2,8 +2,6 @@ using CSIWakeOnLan.Models;
 using CSIWakeOnLan.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
@@ -13,27 +11,6 @@ namespace CSIWakeOnLan;
 public sealed partial class MainWindow
 {
     private readonly Dictionary<Equipo, CancellationTokenSource> _pruebasEquipo = [];
-    private ScrollViewer? _scrollLista;
-
-    private void DetalleBorder_PointerWheel(object sender, PointerRoutedEventArgs e)    {
-        var delta = e.GetCurrentPoint(Root).Properties.MouseWheelDelta;
-        var lista = _scrollLista ??= BuscarDescendiente<ScrollViewer>(Lista);
-        if (lista is null) return;
-        lista.ChangeView(null, lista.VerticalOffset - delta, null, true);
-        e.Handled = true;
-    }
-
-    private static T? BuscarDescendiente<T>(DependencyObject root) where T : DependencyObject
-    {
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-        {
-            var hijo = VisualTreeHelper.GetChild(root, i);
-            if (hijo is T encontrado) return encontrado;
-            var anidado = BuscarDescendiente<T>(hijo);
-            if (anidado is not null) return anidado;
-        }
-        return null;
-    }
 
     private async void ExpandirEquipo_Click(object sender, RoutedEventArgs e)
     {

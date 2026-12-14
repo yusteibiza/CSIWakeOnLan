@@ -230,6 +230,7 @@ public sealed partial class MainWindow
     private void ActualizarDashboard()
     {
         if (DashboardHost is null || _heroDashboard is null) return;
+        if (DashboardHost.Visibility == Visibility.Collapsed) return;
         int total = _equipos.Count, encendidos = _equipos.Count(x => x.Estado), marcados = _equipos.Count(x => x.Seleccionado);
         _totalDashboard.Text = total.ToString(); _encendidosDashboard.Text = encendidos.ToString();
         _apagadosDashboard.Text = (total - encendidos).ToString(); _marcadosDashboard.Text = marcados.ToString();
