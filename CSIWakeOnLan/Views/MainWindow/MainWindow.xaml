@@ -164,7 +164,7 @@
           <Grid Padding="7,8" ColumnSpacing="12">
             <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="48"/><ColumnDefinition Width="1.8*"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="65"/><ColumnDefinition Width="115"/><ColumnDefinition Width="105"/><ColumnDefinition Width="136"/><ColumnDefinition Width="2.4*"/><ColumnDefinition Width="176"/></Grid.ColumnDefinitions>
             <Button Width="24" Height="28" Padding="0" Background="Transparent" BorderThickness="0" Click="ExpandirEquipo_Click" ToolTipService.ToolTip="Mostrar u ocultar los detalles del equipo" AutomationProperties.Name="Mostrar u ocultar detalles"><FontIcon Glyph="{Binding IconoExpansion}" FontSize="12"/></Button>
-            <CheckBox Grid.Column="1" IsChecked="{Binding Seleccionado, Mode=TwoWay}" Tag="Seleccionado"/>
+            <CheckBox Grid.Column="1" IsThreeState="False" IsChecked="{Binding Seleccionado, Mode=TwoWay, TargetNullValue=False, FallbackValue=False}" Tag="Seleccionado"/>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
               <TextBlock Tag="Nombre" Text="{Binding Nombre}" FontWeight="SemiBold" VerticalAlignment="Center"/>
             </StackPanel>

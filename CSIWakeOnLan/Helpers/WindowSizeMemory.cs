@@ -37,14 +37,26 @@ internal static class WindowSizeMemory
         app.Changed += (_, args) =>
         {
             if (!args.DidSizeChange) return;
-            // No se guarda el tamaño maximizado: al reabrir debe verse el tamaño normal.
-            if (BotonMaximizar.EstaMaximizada(ventana)) return;
-            var nuevo = (app.Size.Width, app.Size.Height);
-            if (Tamanos.TryGetValue(clave, out var actual) && actual == nuevo) return;
-            Tamanos[clave] = nuevo;
+            if (!RecordarTamano(clave, ventana)) return;
             ProgramarGuardado(ventana);
         };
-        ventana.Closed += (_, _) => Guardar();
+        ventana.Closed += (_, _) =>
+        {
+            try { RecordarTamano(clave, ventana); } catch (Exception) { }
+            Guardar();
+        };
+    }
+
+    private static bool RecordarTamano(string clave, Window ventana)
+    {
+        // No se guarda el tamaño maximizado: al reabrir debe verse el tamaño normal.
+        if (BotonMaximizar.EstaMaximizada(ventana)) return false;
+        var app = ventana.AppWindow;
+        if (app.Size.Width < 400 || app.Size.Height < 300) return false;
+        var nuevo = (app.Size.Width, app.Size.Height);
+        if (Tamanos.TryGetValue(clave, out var actual) && actual == nuevo) return false;
+        Tamanos[clave] = nuevo;
+        return true;
     }
 
     /// <summary>Guarda poco después del último cambio, para no escribir en cada píxel al redimensionar.</summary>

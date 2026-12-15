@@ -60,6 +60,9 @@ public sealed partial class MainWindow
                 _cambiosPendientes = false;
                 ActualizarIndicadorCambios();
                 _cerrandoAutorizado = true;
+                // Close() desde este manejador asíncrono no vuelve a pasar por Closing:
+                // se guarda aquí el tamaño y la posición antes de cerrar.
+                GuardarPosicionVentana();
                 Close();
             }
             finally
