@@ -10,6 +10,7 @@ internal static class BandejaSistema
     private const uint WM_SYSCOMMAND = 0x0112;
     private const uint SC_MINIMIZE = 0xF020;
     private const uint WM_TRAYICON = 0x8000 + 1;
+    private const uint WM_LBUTTONUP = 0x0202;
     private const uint WM_RBUTTONUP = 0x0205;
     private const uint WM_CONTEXTMENU = 0x007B;
     private const uint WM_LBUTTONDBLCLK = 0x0203;
@@ -194,8 +195,10 @@ internal static class BandejaSistema
         if (msg == WM_TRAYICON)
         {
             var evento = (uint)lParam.ToInt64() & 0xFFFF;
-            if (evento == WM_LBUTTONDBLCLK)
+            if (evento == WM_LBUTTONUP || evento == WM_LBUTTONDBLCLK)
             {
+                // Un clic en el icono de la bandeja ya muestra la ventana; el
+                // doble clic se mantiene por compatibilidad.
                 Restaurar();
                 return 0;
             }
@@ -210,9 +213,9 @@ internal static class BandejaSistema
 
     private static void Restaurar()
     {
-        if (_rectoVentana.Right > _rectoVentana.Left)
+        if (_rectoVentana.Right > _rectoVentana.Left && _rectoVentana.Bottom > _rectoVentana.Top)
             SetWindowPos(_hwnd, (IntPtr)0, _rectoVentana.Left, _rectoVentana.Top,
-                _rectoVentana.Right - _rectoVentana.Left, _rectoVentana.Bottom - _rectoVentana.Top, 0x0010);
+                _rectoVentana.Right - _rectoVentana.Left, _rectoVentana.Bottom - _rectoVentana.Top, 0x0004 | 0x0040);
         ShowWindow(_hwnd, SW_SHOW);
         InicializarTaskbar();
         _taskbar?.AddTab(_hwnd);
