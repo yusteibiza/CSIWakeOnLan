@@ -10,6 +10,7 @@ internal static class BandejaSistema
     private const uint WM_SYSCOMMAND = 0x0112;
     private const uint SC_MINIMIZE = 0xF020;
     private const uint WM_TRAYICON = 0x8000 + 1;
+    private const uint WM_LBUTTONDOWN = 0x0201;
     private const uint WM_LBUTTONUP = 0x0202;
     private const uint WM_RBUTTONUP = 0x0205;
     private const uint WM_CONTEXTMENU = 0x007B;
@@ -96,15 +97,22 @@ internal static class BandejaSistema
     private static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
     [DllImport("user32.dll")]
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr insertAfter, int x, int y, int cx, int cy, uint flags);
+    [DllImport("user32.dll")]
+    private static extern bool IsIconic(IntPtr hWnd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint RegisterWindowMessage(string nombre);
     [DllImport("comctl32.dll")]
     private static extern bool SetWindowSubclass(IntPtr hWnd, SUBCLASSPROC pfn, UIntPtr id, UIntPtr refData);
     [DllImport("comctl32.dll")]
     private static extern IntPtr DefSubclassProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
 
+    private static readonly uint _mensajeTaskbarCreada = RegisterWindowMessage("TaskbarCreated");
     private static IntPtr _hwnd;
+    private static Window? _ventana;
     private static IntPtr _icono;
     private static bool _visible;
     private static bool _minimizarBandeja;
+    private static bool _debeIcono;
     private static RECT _rectoVentana;
     private static ITaskbarList? _taskbar;
     private static SUBCLASSPROC? _procedimiento;
@@ -117,6 +125,7 @@ internal static class BandejaSistema
 
     public static void Instalar(Window ventana, Action mostrar, Action escanear, Action encender, Action comprobar, Action programaciones, Action salir)
     {
+        _ventana = ventana;
         _hwnd = WindowNative.GetWindowHandle(ventana);
         _mostrar = mostrar;
         _escanear = escanear;
@@ -133,7 +142,8 @@ internal static class BandejaSistema
     public static void Actualizar(bool minimizarBandeja, bool forzarIcono = false)
     {
         _minimizarBandeja = minimizarBandeja;
-        if (minimizarBandeja || forzarIcono) Agregar();
+        _debeIcono = minimizarBandeja || forzarIcono;
+        if (_debeIcono) Agregar();
         else Quitar();
     }
 
@@ -183,10 +193,21 @@ internal static class BandejaSistema
 
     private static IntPtr Subclase(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr refData)
     {
+        if (msg == _mensajeTaskbarCreada)
+        {
+            // Si el Explorador se reinicia, la bandeja pierde los iconos y hay que volver a añadirlos.
+            if (_debeIcono)
+            {
+                _visible = false;
+                Agregar();
+            }
+            return DefSubclassProc(hWnd, msg, wParam, lParam);
+        }
         if (msg == WM_SYSCOMMAND && _minimizarBandeja && ((uint)wParam.ToInt64() & 0xFFF0) == SC_MINIMIZE)
         {
             Agregar();
-            GetWindowRect(hWnd, out _rectoVentana);
+            if (!GetWindowRect(hWnd, out _rectoVentana))
+                _rectoVentana = default;
             SetWindowPos(hWnd, (IntPtr)0, -20000, -20000, 0, 0, 0x0001 | 0x0010);
             InicializarTaskbar();
             _taskbar?.DeleteTab(hWnd);
@@ -195,7 +216,7 @@ internal static class BandejaSistema
         if (msg == WM_TRAYICON)
         {
             var evento = (uint)lParam.ToInt64() & 0xFFFF;
-            if (evento == WM_LBUTTONUP || evento == WM_LBUTTONDBLCLK)
+            if (evento is WM_LBUTTONDOWN or WM_LBUTTONUP or WM_LBUTTONDBLCLK)
             {
                 // Un clic en el icono de la bandeja ya muestra la ventana; el
                 // doble clic se mantiene por compatibilidad.
@@ -211,12 +232,39 @@ internal static class BandejaSistema
         return DefSubclassProc(hWnd, msg, wParam, lParam);
     }
 
+    private static bool RectValido(RECT rect) =>
+        rect.Right > rect.Left + 400 && rect.Bottom > rect.Top + 300 &&
+        rect.Left > -10000 && rect.Top > -10000;
+
     private static void Restaurar()
     {
-        if (_rectoVentana.Right > _rectoVentana.Left && _rectoVentana.Bottom > _rectoVentana.Top)
-            SetWindowPos(_hwnd, (IntPtr)0, _rectoVentana.Left, _rectoVentana.Top,
-                _rectoVentana.Right - _rectoVentana.Left, _rectoVentana.Bottom - _rectoVentana.Top, 0x0004 | 0x0040);
+        if (_hwnd == IntPtr.Zero) return;
+        GetWindowRect(_hwnd, out var actual);
+        if (!RectValido(actual))
+        {
+            var destino = _rectoVentana;
+            if (!RectValido(destino))
+            {
+                var opciones = Services.AppOptions.Cargar();
+                if (opciones.VentanaAncho >= 500 && opciones.VentanaAlto >= 350 &&
+                    opciones.VentanaAncho <= 10000 && opciones.VentanaAlto <= 10000 &&
+                    opciones.VentanaX > -10000 && opciones.VentanaY > -10000)
+                    destino = new RECT
+                    {
+                        Left = opciones.VentanaX,
+                        Top = opciones.VentanaY,
+                        Right = opciones.VentanaX + opciones.VentanaAncho,
+                        Bottom = opciones.VentanaY + opciones.VentanaAlto
+                    };
+                else
+                    destino = new RECT { Left = 100, Top = 100, Right = 1300, Bottom = 900 };
+            }
+            SetWindowPos(_hwnd, (IntPtr)0, destino.Left, destino.Top,
+                destino.Right - destino.Left, destino.Bottom - destino.Top, 0x0004 | 0x0040);
+        }
+        if (IsIconic(_hwnd)) ShowWindow(_hwnd, SW_RESTORE);
         ShowWindow(_hwnd, SW_SHOW);
+        if (_ventana is not null) WindowCentering.AsegurarVisible(_ventana);
         InicializarTaskbar();
         _taskbar?.AddTab(_hwnd);
         SetForegroundWindow(_hwnd);
