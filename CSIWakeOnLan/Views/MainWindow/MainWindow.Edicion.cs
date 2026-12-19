@@ -117,7 +117,7 @@ public sealed partial class MainWindow
         else if (e.Key == VirtualKey.Enter && (_campoEnEdicion != "Notas" || ConControl()))
         {
             e.Handled = true;
-            ConfirmarEdicionCelda(cerrarSiFalla: false);
+            ConfirmarEdicionCelda(cerrarSiFalla: true, mostrarAviso: true);
         }
         else if (e.Key == VirtualKey.Escape)
         {
@@ -134,7 +134,7 @@ public sealed partial class MainWindow
         var campo = _campoEnEdicion;
         _navegandoConTabulador = true;
         bool confirmado;
-        try { confirmado = ConfirmarEdicionCelda(cerrarSiFalla: false); }
+        try { confirmado = ConfirmarEdicionCelda(cerrarSiFalla: true, mostrarAviso: true); }
         finally { _navegandoConTabulador = false; }
         if (!confirmado) return;
         var indice = Array.IndexOf(CamposEditables, campo);
@@ -225,7 +225,7 @@ public sealed partial class MainWindow
         CerrarEdicionCelda();
     }
 
-    private bool ConfirmarEdicionCelda(bool cerrarSiFalla)
+    private bool ConfirmarEdicionCelda(bool cerrarSiFalla, bool mostrarAviso = false)
     {
         if (_cajaEdicionCelda is null || _equipoEnEdicion is null || _campoEnEdicion is null || _cerrandoEdicionCelda) return false;
         var caja = _cajaEdicionCelda;
@@ -235,6 +235,10 @@ public sealed partial class MainWindow
         if (!NormalizarValorCelda(equipo, campo, texto, out var normalizado, out var error))
         {
             MostrarMensajeEstado(error);
+            if (mostrarAviso)
+            {
+                DispatcherQueue.TryEnqueue(() => _ = Aviso("Dato no válido", error));
+            }
             if (cerrarSiFalla)
             {
                 CerrarEdicionCelda();
