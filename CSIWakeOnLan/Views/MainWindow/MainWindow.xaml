@@ -165,16 +165,26 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="48"/><ColumnDefinition Width="1.8*"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="65"/><ColumnDefinition Width="115"/><ColumnDefinition Width="105"/><ColumnDefinition Width="136"/><ColumnDefinition Width="2.4*"/><ColumnDefinition Width="176"/></Grid.ColumnDefinitions>
             <Button Width="24" Height="28" Padding="0" Background="Transparent" BorderThickness="0" Click="ExpandirEquipo_Click" ToolTipService.ToolTip="Mostrar u ocultar los detalles del equipo" AutomationProperties.Name="Mostrar u ocultar detalles"><FontIcon Glyph="{Binding IconoExpansion}" FontSize="12"/></Button>
             <CheckBox Grid.Column="1" IsThreeState="False" IsChecked="{Binding Seleccionado, Mode=TwoWay, TargetNullValue=False, FallbackValue=False}" Tag="Seleccionado"/>
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-              <TextBlock Tag="Nombre" Text="{Binding Nombre}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-            </StackPanel>
-            <TextBlock Grid.Column="3" Tag="IP" Text="{Binding IP}" VerticalAlignment="Center"/>
-            <TextBlock Grid.Column="4" Tag="MAC" Text="{Binding MAC}" VerticalAlignment="Center"/>
-            <TextBlock Grid.Column="5" Tag="Puerto" Text="{Binding Puerto}" VerticalAlignment="Center" HorizontalAlignment="Center" TextAlignment="Center"/>
-            <TextBlock Grid.Column="6" Tag="TeamViewer" Text="{Binding TeamViewerId}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <Grid Grid.Column="2" Tag="Nombre" Tapped="CeldaEditable_Tapped" DoubleTapped="CeldaEditable_DoubleTapped" Background="Transparent">
+              <TextBlock Tag="Nombre" Text="{Binding Nombre}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </Grid>
+            <Grid Grid.Column="3" Tag="IP" Tapped="CeldaEditable_Tapped" DoubleTapped="CeldaEditable_DoubleTapped" Background="Transparent">
+              <TextBlock Tag="IP" Text="{Binding IP}" VerticalAlignment="Center"/>
+            </Grid>
+            <Grid Grid.Column="4" Tag="MAC" Tapped="CeldaEditable_Tapped" DoubleTapped="CeldaEditable_DoubleTapped" Background="Transparent">
+              <TextBlock Tag="MAC" Text="{Binding MAC}" VerticalAlignment="Center"/>
+            </Grid>
+            <Grid Grid.Column="5" Tag="Puerto" Tapped="CeldaEditable_Tapped" DoubleTapped="CeldaEditable_DoubleTapped" Background="Transparent">
+              <TextBlock Tag="Puerto" Text="{Binding Puerto}" VerticalAlignment="Center" HorizontalAlignment="Center" TextAlignment="Center"/>
+            </Grid>
+            <Grid Grid.Column="6" Tag="TeamViewer" Tapped="CeldaEditable_Tapped" DoubleTapped="CeldaEditable_DoubleTapped" Background="Transparent">
+              <TextBlock Tag="TeamViewer" Text="{Binding TeamViewerId}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </Grid>
             <StackPanel Grid.Column="7" Tag="Estado" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center"><Ellipse Width="9" Height="9" Fill="{Binding Estado, Converter={StaticResource EstadoColorConverter}}"/><TextBlock Text="{Binding EstadoTexto}" VerticalAlignment="Center"/></StackPanel>
             <local:BotonMano Grid.Column="8" Click="ProgramacionEquipo_Click" Background="Transparent" BorderThickness="0" Padding="6,4" CornerRadius="4" HorizontalAlignment="Left" VerticalAlignment="Center" AutomationProperties.Name="Programación de encendido" ToolTipService.ToolTip="Editar la programación de este equipo"><StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE823;" FontSize="14"/><TextBlock Text="{Binding ProgramacionTexto}" FontSize="12" VerticalAlignment="Center"/></StackPanel></local:BotonMano>
-            <TextBlock Grid.Column="9" Tag="Notas" Text="{Binding Notas}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            <Grid Grid.Column="9" Tag="Notas" Tapped="CeldaEditable_Tapped" DoubleTapped="CeldaEditable_DoubleTapped" Background="Transparent">
+              <TextBlock Tag="Notas" Text="{Binding Notas}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            </Grid>
             <StackPanel Grid.Column="10" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center"><Button Width="38" Height="32" Padding="0" IsEnabled="{Binding PuedeApagar}" Click="ComprobarUno_Click" AutomationProperties.Name="Comprobar estado del equipo" ToolTipService.ToolTip="Comprobar estado de este equipo"><FontIcon Glyph="&#xE9D9;" FontSize="17"/></Button><Button Width="38" Height="32" Padding="0" Visibility="{Binding VisibilidadEncender}" IsEnabled="{Binding PuedeApagar}" Click="EncenderUno_Click" AutomationProperties.Name="Encender equipo" ToolTipService.ToolTip="Encender equipo"><FontIcon Glyph="&#xE945;" FontSize="17"/></Button><Button Width="38" Height="32" Padding="0" IsEnabled="{Binding PuedeApagar}" Click="ApagarUno_Click" AutomationProperties.Name="Apagar equipo" ToolTipService.ToolTip="Apagar equipo"><FontIcon Glyph="&#xE7E8;" FontSize="17"/></Button><Button Width="38" Height="32" Padding="0" IsEnabled="{Binding PuedeConectarTeamViewer}" Tag="TeamViewer" Click="InstrumentoEquipo_Click" AutomationProperties.Name="Conectar con TeamViewer" ToolTipService.ToolTip="Conectar con TeamViewer"><FontIcon Glyph="&#xE8AF;" FontSize="17"/></Button></StackPanel>
           </Grid>
           <local:DetalleEquipoHost Tag="DetalleEquipo" Expandido="{Binding Expandido, Mode=OneWay}" Plantilla="{StaticResource DetalleEquipoPlantilla}"/>

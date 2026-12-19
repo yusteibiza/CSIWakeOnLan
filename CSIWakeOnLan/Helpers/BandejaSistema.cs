@@ -113,6 +113,7 @@ internal static class BandejaSistema
     private static bool _visible;
     private static bool _minimizarBandeja;
     private static bool _debeIcono;
+    private static bool _ocultaEnBandeja;
     private static RECT _rectoVentana;
     private static ITaskbarList? _taskbar;
     private static SUBCLASSPROC? _procedimiento;
@@ -155,6 +156,7 @@ internal static class BandejaSistema
     {
         if (_hwnd == IntPtr.Zero) return;
         _rectoVentana = new RECT { Left = x, Top = y, Right = x + ancho, Bottom = y + alto };
+        _ocultaEnBandeja = true;
         Agregar();
         ShowWindow(_hwnd, SW_HIDE);
         InicializarTaskbar();
@@ -196,10 +198,17 @@ internal static class BandejaSistema
         if (msg == _mensajeTaskbarCreada)
         {
             // Si el Explorador se reinicia, la bandeja pierde los iconos y hay que volver a añadirlos.
+            _taskbar = null;
             if (_debeIcono)
             {
                 _visible = false;
                 Agregar();
+            }
+            if (_ocultaEnBandeja)
+            {
+                ShowWindow(hWnd, SW_HIDE);
+                InicializarTaskbar();
+                _taskbar?.DeleteTab(hWnd);
             }
             return DefSubclassProc(hWnd, msg, wParam, lParam);
         }
@@ -208,7 +217,9 @@ internal static class BandejaSistema
             Agregar();
             if (!GetWindowRect(hWnd, out _rectoVentana))
                 _rectoVentana = default;
-            SetWindowPos(hWnd, (IntPtr)0, -20000, -20000, 0, 0, 0x0001 | 0x0010);
+            _ocultaEnBandeja = true;
+            // Se oculta de verdad la ventana: así desaparece también el botón de la barra de tareas.
+            ShowWindow(hWnd, SW_HIDE);
             InicializarTaskbar();
             _taskbar?.DeleteTab(hWnd);
             return 0;
@@ -239,6 +250,7 @@ internal static class BandejaSistema
     private static void Restaurar()
     {
         if (_hwnd == IntPtr.Zero) return;
+        _ocultaEnBandeja = false;
         GetWindowRect(_hwnd, out var actual);
         if (!RectValido(actual))
         {
