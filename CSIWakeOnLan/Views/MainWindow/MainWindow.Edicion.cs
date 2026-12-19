@@ -45,21 +45,23 @@ public sealed partial class MainWindow
         if (_cajaEdicionCelda is not null || ConControl()) e.Handled = true;
     }
 
+    private static string ValorCampoEditable(Equipo equipo, string campo) => campo switch
+    {
+        "Nombre" => equipo.Nombre,
+        "IP" => equipo.IP,
+        "MAC" => equipo.MAC,
+        "Puerto" => equipo.Puerto.ToString(),
+        "TeamViewer" => equipo.TeamViewerId,
+        "Notas" => equipo.Notas,
+        _ => ""
+    };
+
     private void IniciarEdicionCelda(FrameworkElement celda, Equipo equipo, string campo)
     {
         if (celda is not Grid contenedor) return;
         var texto = contenedor.Children.OfType<TextBlock>().FirstOrDefault();
         if (texto is null) return;
-        var valor = campo switch
-        {
-            "Nombre" => equipo.Nombre,
-            "IP" => equipo.IP,
-            "MAC" => equipo.MAC,
-            "Puerto" => equipo.Puerto.ToString(),
-            "TeamViewer" => equipo.TeamViewerId,
-            "Notas" => equipo.Notas,
-            _ => ""
-        };
+        var valor = ValorCampoEditable(equipo, campo);
         var caja = new TextBox
         {
             Tag = campo,
@@ -171,6 +173,16 @@ public sealed partial class MainWindow
         }
     }
 
+    /// <summary>Inicia la edición en la primera columna editable de la fila seleccionada.</summary>
+    private void IniciarEdicionFilaActual()
+    {
+        if (_cajaEdicionCelda is not null) return;
+        var equipo = Lista.SelectedItem as Equipo ?? _visibles.FirstOrDefault();
+        if (equipo is null) return;
+        Lista.SelectedItem = equipo;
+        IniciarEdicionEnFila(equipo, CamposEditables[0]);
+    }
+
     private async void IniciarEdicionEnFila(Equipo equipo, string campo)
     {
         if (!_visibles.Contains(equipo)) return;
@@ -228,15 +240,17 @@ public sealed partial class MainWindow
         var equipo = _equipoEnEdicion;
         var campo = _campoEnEdicion;
         var texto = caja.Text;
-        if (!NormalizarValorCelda(equipo, campo, texto, out var normalizado, out var error))
+        if (!NormalizarValorCelda(equipo, campo, texto, out var normalizado, out var error, out var duplicado))
         {
             MostrarMensajeEstado(error);
             if (mostrarAviso)
             {
-                // El campo sigue en edición; al cerrar el aviso se vuelve a enfocar
-                // con el texto introducido para poder corregirlo.
+                // El campo sigue en edición; al cerrar el aviso se vuelve a enfocar.
+                // Si el valor ya existe (nombre, IP o MAC duplicados), se recupera el
+                // valor anterior para no dejar el duplicado escrito en la celda.
+                var valorAnterior = duplicado ? ValorCampoEditable(equipo, campo) : null;
                 _avisoEdicionAbierto = true;
-                DispatcherQueue.TryEnqueue(() => _ = MostrarAvisoEdicionAsync(caja, error));
+                DispatcherQueue.TryEnqueue(() => _ = MostrarAvisoEdicionAsync(caja, error, valorAnterior));
             }
             else if (cerrarSiFalla)
             {
@@ -268,7 +282,7 @@ public sealed partial class MainWindow
         return true;
     }
 
-    private async Task MostrarAvisoEdicionAsync(TextBox caja, string error)
+    private async Task MostrarAvisoEdicionAsync(TextBox caja, string error, string? valorAnterior)
     {
         try
         {
@@ -280,6 +294,7 @@ public sealed partial class MainWindow
             _avisoEdicionAbierto = false;
         }
         if (!ReferenceEquals(_cajaEdicionCelda, caja)) return;
+        if (valorAnterior is not null) caja.Text = valorAnterior;
         DispatcherQueue.TryEnqueue(() =>
         {
             if (!ReferenceEquals(_cajaEdicionCelda, caja)) return;
@@ -302,17 +317,18 @@ public sealed partial class MainWindow
         return true;
     }
 
-    private bool NormalizarValorCelda(Equipo equipo, string campo, string texto, out string normalizado, out string error)
+    private bool NormalizarValorCelda(Equipo equipo, string campo, string texto, out string normalizado, out string error, out bool duplicado)
     {
         normalizado = "";
         error = "";
+        duplicado = false;
         switch (campo)
         {
             case "Nombre":
             {
                 var errores = EquipoValidator.Validar(_equipos, equipo, texto, equipo.IP, equipo.MAC, equipo.Puerto,
                     out var nombre, out _, out _);
-                if (errores.Count > 0) { error = errores[0]; return false; }
+                if (errores.Count > 0) { error = errores[0]; duplicado = EsErrorDuplicado(errores); return false; }
                 normalizado = nombre;
                 return true;
             }
@@ -320,7 +336,7 @@ public sealed partial class MainWindow
             {
                 var errores = EquipoValidator.Validar(_equipos, equipo, equipo.Nombre, texto, equipo.MAC, equipo.Puerto,
                     out _, out var ip, out _);
-                if (errores.Count > 0) { error = errores[0]; return false; }
+                if (errores.Count > 0) { error = errores[0]; duplicado = EsErrorDuplicado(errores); return false; }
                 if (ip is null) { error = "Indica una dirección IPv4 válida."; return false; }
                 normalizado = ip.ToString();
                 return true;
@@ -329,7 +345,7 @@ public sealed partial class MainWindow
             {
                 var errores = EquipoValidator.Validar(_equipos, equipo, equipo.Nombre, equipo.IP, texto, equipo.Puerto,
                     out _, out _, out var mac);
-                if (errores.Count > 0) { error = errores[0]; return false; }
+                if (errores.Count > 0) { error = errores[0]; duplicado = EsErrorDuplicado(errores); return false; }
                 normalizado = mac;
                 return true;
             }
@@ -342,7 +358,7 @@ public sealed partial class MainWindow
                 }
                 var errores = EquipoValidator.Validar(_equipos, equipo, equipo.Nombre, equipo.IP, equipo.MAC, puerto,
                     out _, out _, out _);
-                if (errores.Count > 0) { error = errores[0]; return false; }
+                if (errores.Count > 0) { error = errores[0]; duplicado = EsErrorDuplicado(errores); return false; }
                 normalizado = puerto.ToString();
                 return true;
             }
@@ -364,6 +380,9 @@ public sealed partial class MainWindow
                 return false;
         }
     }
+
+    private static bool EsErrorDuplicado(IEnumerable<string> errores) =>
+        errores.Any(x => x.StartsWith("Ya existe un equipo con ese", StringComparison.Ordinal));
 
     private void CerrarEdicionCelda()
     {

@@ -179,6 +179,12 @@ public sealed partial class MainWindow
         Root.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(async (_, e) =>
         {
             if (_ocupado) return;
+            if (e.Key == VirtualKey.F2 && !HayEntradaTextoEnfocada())
+            {
+                e.Handled = true;
+                IniciarEdicionFilaActual();
+                return;
+            }
             var ctrl = ConControl();
             var alt = ConAlt();
             var shift = ConShift();
