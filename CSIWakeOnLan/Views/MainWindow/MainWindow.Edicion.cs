@@ -17,6 +17,7 @@ public sealed partial class MainWindow
     private Equipo? _equipoEnEdicion;
     private string? _campoEnEdicion;
     private bool _cerrandoEdicionCelda;
+    private bool _avisoEdicionAbierto;
     private int _versionNavegacionEdicion;
 
     private void CeldaEditable_Tapped(object sender, TappedRoutedEventArgs e)
@@ -210,7 +211,7 @@ public sealed partial class MainWindow
 
     private void CajaEdicionCelda_LostFocus(object sender, RoutedEventArgs e)
     {
-        if (!ReferenceEquals(sender, _cajaEdicionCelda) || _cerrandoEdicionCelda) return;
+        if (!ReferenceEquals(sender, _cajaEdicionCelda) || _cerrandoEdicionCelda || _avisoEdicionAbierto) return;
         ConfirmarEdicionCelda(cerrarSiFalla: true);
     }
 
@@ -232,9 +233,12 @@ public sealed partial class MainWindow
             MostrarMensajeEstado(error);
             if (mostrarAviso)
             {
-                DispatcherQueue.TryEnqueue(() => _ = Aviso("Dato no válido", error));
+                // El campo sigue en edición; al cerrar el aviso se vuelve a enfocar
+                // con el texto introducido para poder corregirlo.
+                _avisoEdicionAbierto = true;
+                DispatcherQueue.TryEnqueue(() => _ = MostrarAvisoEdicionAsync(caja, error));
             }
-            if (cerrarSiFalla)
+            else if (cerrarSiFalla)
             {
                 CerrarEdicionCelda();
             }
@@ -262,6 +266,26 @@ public sealed partial class MainWindow
         };
         if (cambio) Actualizar();
         return true;
+    }
+
+    private async Task MostrarAvisoEdicionAsync(TextBox caja, string error)
+    {
+        try
+        {
+            if (!ReferenceEquals(_cajaEdicionCelda, caja)) return;
+            await Aviso("Dato no válido", error);
+        }
+        finally
+        {
+            _avisoEdicionAbierto = false;
+        }
+        if (!ReferenceEquals(_cajaEdicionCelda, caja)) return;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!ReferenceEquals(_cajaEdicionCelda, caja)) return;
+            caja.Focus(FocusState.Programmatic);
+            caja.SelectAll();
+        });
     }
 
     private static bool CambiarTexto(string actual, string nuevo, Action<string> asignar)
