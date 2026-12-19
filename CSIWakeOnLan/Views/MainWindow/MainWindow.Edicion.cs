@@ -3,22 +3,30 @@ using CSIWakeOnLan.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Windows.System;
 
 namespace CSIWakeOnLan;
 
 public sealed partial class MainWindow
 {
+    private static readonly string[] CamposEditables = ["Nombre", "IP", "MAC", "Puerto", "TeamViewer", "Notas"];
     private Grid? _celdaEnEdicion;
     private TextBlock? _textoCeldaEnEdicion;
     private TextBox? _cajaEdicionCelda;
     private Equipo? _equipoEnEdicion;
     private string? _campoEnEdicion;
     private bool _cerrandoEdicionCelda;
+    private int _versionNavegacionEdicion;
 
     private void CeldaEditable_Tapped(object sender, TappedRoutedEventArgs e)
     {
         if (sender is not FrameworkElement { DataContext: Equipo equipo, Tag: string campo } celda) return;
+        if (!ConControl())
+        {
+            _versionNavegacionEdicion++;
+            return;
+        }
         e.Handled = true;
         Lista.SelectedItem = equipo;
         if (_cajaEdicionCelda is not null)
@@ -26,13 +34,14 @@ public sealed partial class MainWindow
             if (ReferenceEquals(_equipoEnEdicion, equipo) && _campoEnEdicion == campo) return;
             ConfirmarEdicionCelda(cerrarSiFalla: true);
         }
+        _versionNavegacionEdicion++;
         IniciarEdicionCelda(celda, equipo, campo);
     }
 
     private void CeldaEditable_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
-        // El doble clic sobre una celda editable no debe abrir la ficha del equipo.
-        e.Handled = true;
+        // Con Ctrl o mientras se edita, el doble clic no abre la ficha del equipo.
+        if (_cajaEdicionCelda is not null || ConControl()) e.Handled = true;
     }
 
     private void IniciarEdicionCelda(FrameworkElement celda, Equipo equipo, string campo)
@@ -99,7 +108,12 @@ public sealed partial class MainWindow
     private void CajaEdicionCelda_KeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (!ReferenceEquals(sender, _cajaEdicionCelda)) return;
-        if (e.Key == VirtualKey.Enter && (_campoEnEdicion != "Notas" || ConControl()))
+        if (e.Key == VirtualKey.Tab)
+        {
+            e.Handled = true;
+            IrASiguienteCelda(!ConShift());
+        }
+        else if (e.Key == VirtualKey.Enter && (_campoEnEdicion != "Notas" || ConControl()))
         {
             e.Handled = true;
             ConfirmarEdicionCelda(cerrarSiFalla: false);
@@ -109,6 +123,89 @@ public sealed partial class MainWindow
             e.Handled = true;
             CancelarEdicionCelda();
         }
+    }
+
+    /// <summary>Avanza o retrocede a la siguiente celda editable, pasando de fila al final.</summary>
+    private void IrASiguienteCelda(bool adelante)
+    {
+        if (_equipoEnEdicion is null || _campoEnEdicion is null) return;
+        var equipo = _equipoEnEdicion;
+        var campo = _campoEnEdicion;
+        if (!ConfirmarEdicionCelda(cerrarSiFalla: false)) return;
+        var indice = Array.IndexOf(CamposEditables, campo);
+        if (indice < 0) return;
+        if (adelante)
+        {
+            if (indice + 1 < CamposEditables.Length)
+            {
+                IniciarEdicionEnFila(equipo, CamposEditables[indice + 1]);
+            }
+            else
+            {
+                var posicion = _visibles.IndexOf(equipo);
+                if (posicion < 0 || posicion + 1 >= _visibles.Count)
+                {
+                    Lista.Focus(FocusState.Programmatic);
+                    return;
+                }
+                IniciarEdicionEnFila(_visibles[posicion + 1], CamposEditables[0]);
+            }
+        }
+        else
+        {
+            if (indice - 1 >= 0)
+            {
+                IniciarEdicionEnFila(equipo, CamposEditables[indice - 1]);
+            }
+            else
+            {
+                var posicion = _visibles.IndexOf(equipo);
+                if (posicion <= 0)
+                {
+                    Lista.Focus(FocusState.Programmatic);
+                    return;
+                }
+                IniciarEdicionEnFila(_visibles[posicion - 1], CamposEditables[^1]);
+            }
+        }
+    }
+
+    private async void IniciarEdicionEnFila(Equipo equipo, string campo)
+    {
+        if (!_visibles.Contains(equipo)) return;
+        var version = ++_versionNavegacionEdicion;
+        Lista.SelectedItem = equipo;
+        Lista.ScrollIntoView(equipo);
+        for (var intento = 0; intento < 8; intento++)
+        {
+            await Task.Delay(intento == 0 ? 20 : 50);
+            if (version != _versionNavegacionEdicion || _cajaEdicionCelda is not null || !_visibles.Contains(equipo)) return;
+            Lista.UpdateLayout();
+            if (Lista.ContainerFromItem(equipo) is DependencyObject contenedor)
+            {
+                var celda = BuscarCeldaEditable(contenedor, equipo, campo);
+                if (celda is not null)
+                {
+                    IniciarEdicionCelda(celda, equipo, campo);
+                    return;
+                }
+            }
+            Lista.ScrollIntoView(equipo);
+        }
+    }
+
+    private static Grid? BuscarCeldaEditable(DependencyObject raiz, Equipo equipo, string campo)
+    {
+        if (raiz is Grid cuadricula && ReferenceEquals(cuadricula.DataContext, equipo) &&
+            cuadricula.Tag is string etiqueta && etiqueta == campo)
+            return cuadricula;
+        var hijos = VisualTreeHelper.GetChildrenCount(raiz);
+        for (var i = 0; i < hijos; i++)
+        {
+            var encontrada = BuscarCeldaEditable(VisualTreeHelper.GetChild(raiz, i), equipo, campo);
+            if (encontrada is not null) return encontrada;
+        }
+        return null;
     }
 
     private void CajaEdicionCelda_LostFocus(object sender, RoutedEventArgs e)
@@ -123,9 +220,9 @@ public sealed partial class MainWindow
         CerrarEdicionCelda();
     }
 
-    private void ConfirmarEdicionCelda(bool cerrarSiFalla)
+    private bool ConfirmarEdicionCelda(bool cerrarSiFalla)
     {
-        if (_cajaEdicionCelda is null || _equipoEnEdicion is null || _campoEnEdicion is null || _cerrandoEdicionCelda) return;
+        if (_cajaEdicionCelda is null || _equipoEnEdicion is null || _campoEnEdicion is null || _cerrandoEdicionCelda) return false;
         var caja = _cajaEdicionCelda;
         var equipo = _equipoEnEdicion;
         var campo = _campoEnEdicion;
@@ -146,7 +243,7 @@ public sealed partial class MainWindow
                     caja.SelectAll();
                 });
             }
-            return;
+            return false;
         }
         CerrarEdicionCelda();
         var cambio = campo switch
@@ -160,6 +257,7 @@ public sealed partial class MainWindow
             _ => false
         };
         if (cambio) Actualizar();
+        return true;
     }
 
     private static bool CambiarTexto(string actual, string nuevo, Action<string> asignar)

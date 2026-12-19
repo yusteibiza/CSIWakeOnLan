@@ -295,7 +295,9 @@ public sealed partial class MainWindow
         InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Menu).HasFlag(CoreVirtualKeyStates.Down);
 
     private static bool ConShift() =>
-        InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift).HasFlag(CoreVirtualKeyStates.Down);
+        InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift).HasFlag(CoreVirtualKeyStates.Down) ||
+        InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.LeftShift).HasFlag(CoreVirtualKeyStates.Down) ||
+        InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.RightShift).HasFlag(CoreVirtualKeyStates.Down);
 
     private bool HayEntradaTextoEnfocada() =>
         FocusManager.GetFocusedElement(Root.XamlRoot) is TextBox or RichEditBox or PasswordBox or AutoSuggestBox or NumberBox or ComboBox;
