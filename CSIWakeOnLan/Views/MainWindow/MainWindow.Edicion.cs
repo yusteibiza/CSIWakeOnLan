@@ -17,6 +17,7 @@ public sealed partial class MainWindow
     private Equipo? _equipoEnEdicion;
     private string? _campoEnEdicion;
     private bool _cerrandoEdicionCelda;
+    private bool _navegandoConTabulador;
     private int _versionNavegacionEdicion;
 
     private void CeldaEditable_Tapped(object sender, TappedRoutedEventArgs e)
@@ -131,7 +132,11 @@ public sealed partial class MainWindow
         if (_equipoEnEdicion is null || _campoEnEdicion is null) return;
         var equipo = _equipoEnEdicion;
         var campo = _campoEnEdicion;
-        if (!ConfirmarEdicionCelda(cerrarSiFalla: false)) return;
+        _navegandoConTabulador = true;
+        bool confirmado;
+        try { confirmado = ConfirmarEdicionCelda(cerrarSiFalla: false); }
+        finally { _navegandoConTabulador = false; }
+        if (!confirmado) return;
         var indice = Array.IndexOf(CamposEditables, campo);
         if (indice < 0) return;
         if (adelante)
@@ -343,6 +348,9 @@ public sealed partial class MainWindow
         _cerrandoEdicionCelda = true;
         try
         {
+            // Al pasar con Tabulador el foco va a un control invisible mientras se
+            // prepara la siguiente celda; así no parpadea el borde de foco en Programar.
+            if (_navegandoConTabulador) EnfocarSinSeleccion();
             _cajaEdicionCelda.PreviewKeyDown -= CajaEdicionCelda_KeyDown;
             _cajaEdicionCelda.LostFocus -= CajaEdicionCelda_LostFocus;
             if (_celdaEnEdicion is not null) _celdaEnEdicion.Children.Remove(_cajaEdicionCelda);
