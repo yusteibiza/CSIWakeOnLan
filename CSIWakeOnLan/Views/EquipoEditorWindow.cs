@@ -697,7 +697,7 @@ public sealed class EquipoEditorWindow : Window
         if (idTeamViewer.Length > 0 && !idTeamViewer.All(c => char.IsDigit(c) || char.IsWhiteSpace(c)))
         { await AvisoAsync("TeamViewer", "El ID de TeamViewer solo puede contener números."); return false; }
         var errores = EquipoValidator.Validar(_equipos, _modo == Modo.Modificar ? _actual : null,
-            _nombre.Text, _ip.Text, _mac.Text, _puerto.Value, out var nombre, out var direccion, out var mac);
+            _nombre.Text, _ip.Text, _mac.Text, _puerto.Value, out var nombre, out var direccion, out var mac, idTeamViewer);
         if (errores.Count > 0) { await AvisoAsync("Datos no válidos", string.Join("\n", errores)); return false; }
         var equipo = _modo == Modo.Nuevo ? new Equipo { ID = _equipos.Count == 0 ? 1 : _equipos.Max(x => x.ID) + 1 } : _actual!;
         equipo.Nombre = nombre; equipo.IP = direccion!.ToString(); equipo.MAC = mac; equipo.Puerto = (int)_puerto.Value;

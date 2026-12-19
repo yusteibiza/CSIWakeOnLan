@@ -370,6 +370,9 @@ public sealed partial class MainWindow
                     error = "El ID de TeamViewer solo puede contener números.";
                     return false;
                 }
+                var errores = EquipoValidator.Validar(_equipos, equipo, equipo.Nombre, equipo.IP, equipo.MAC, equipo.Puerto,
+                    out _, out _, out _, id);
+                if (errores.Count > 0) { error = errores[0]; duplicado = EsErrorDuplicado(errores); return false; }
                 normalizado = id;
                 return true;
             }
@@ -382,7 +385,7 @@ public sealed partial class MainWindow
     }
 
     private static bool EsErrorDuplicado(IEnumerable<string> errores) =>
-        errores.Any(x => x.StartsWith("Ya existe un equipo con ese", StringComparison.Ordinal));
+        errores.Any(x => x.StartsWith("Ya existe un equipo con ", StringComparison.Ordinal));
 
     private void CerrarEdicionCelda()
     {

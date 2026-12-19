@@ -7,7 +7,7 @@ namespace CSIWakeOnLan.Services;
 internal static class EquipoValidator
 {
     public static List<string> Validar(IEnumerable<Equipo> equipos, Equipo? ignorar, string nombreTexto, string ipTexto,
-        string macTexto, double puerto, out string nombre, out IPAddress? ip, out string mac)
+        string macTexto, double puerto, out string nombre, out IPAddress? ip, out string mac, string? teamViewerId = null)
     {
         nombre = nombreTexto.Trim();
         mac = MacAddress.Normalizar(macTexto);
@@ -26,6 +26,9 @@ internal static class EquipoValidator
         bool comprobarNombre = ignorar is null || !string.Equals(ignorar.Nombre.Trim(), nombre, StringComparison.OrdinalIgnoreCase);
         bool comprobarIp = ignorar is null || !IPAddress.TryParse(ignorar.IP, out var ipAnterior) || !ipAnterior.Equals(ip);
         bool comprobarMac = ignorar is null || MacAddress.Normalizar(ignorar.MAC) != mac;
+        var teamViewer = NormalizarTeamViewer(teamViewerId);
+        bool comprobarTeamViewer = teamViewerId is not null && teamViewer.Length > 0 &&
+            (ignorar is null || NormalizarTeamViewer(ignorar.TeamViewerId) != teamViewer);
         foreach (var existente in equipos.Where(x => !ReferenceEquals(x, ignorar)))
         {
             if (comprobarNombre && nombre.Length > 0 && string.Equals(existente.Nombre.Trim(), nombre, StringComparison.OrdinalIgnoreCase) && !errores.Contains("Ya existe un equipo con ese nombre."))
@@ -34,7 +37,12 @@ internal static class EquipoValidator
                 errores.Add("Ya existe un equipo con esa dirección IP.");
             if (comprobarMac && macValida && !MacAddress.EsDesconocida(mac) && MacAddress.Normalizar(existente.MAC) == mac && !errores.Contains("Ya existe un equipo con esa MAC."))
                 errores.Add("Ya existe un equipo con esa MAC.");
+            if (comprobarTeamViewer && NormalizarTeamViewer(existente.TeamViewerId) == teamViewer && !errores.Contains("Ya existe un equipo con ese ID de TeamViewer."))
+                errores.Add("Ya existe un equipo con ese ID de TeamViewer.");
         }
         return errores;
     }
+
+    public static string NormalizarTeamViewer(string? valor) =>
+        new((valor ?? "").Where(c => !char.IsWhiteSpace(c)).ToArray());
 }
