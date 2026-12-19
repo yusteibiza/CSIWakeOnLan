@@ -287,7 +287,9 @@ public sealed partial class MainWindow
     }
 
     private static bool ConControl() =>
-        InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(CoreVirtualKeyStates.Down);
+        InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(CoreVirtualKeyStates.Down) ||
+        InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.LeftControl).HasFlag(CoreVirtualKeyStates.Down) ||
+        InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.RightControl).HasFlag(CoreVirtualKeyStates.Down);
 
     private static bool ConAlt() =>
         InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Menu).HasFlag(CoreVirtualKeyStates.Down);

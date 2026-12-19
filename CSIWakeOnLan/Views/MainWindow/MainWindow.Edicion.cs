@@ -52,13 +52,12 @@ public sealed partial class MainWindow
         };
         var caja = new TextBox
         {
-            Text = valor,
             Tag = campo,
             FontSize = 13,
             Padding = new Thickness(4, 2, 4, 2),
             MinHeight = 0,
             BorderThickness = new Thickness(1),
-            VerticalAlignment = VerticalAlignment.Center,
+            VerticalAlignment = campo == "Notas" ? VerticalAlignment.Top : VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = campo == "Puerto" ? HorizontalAlignment.Center : HorizontalAlignment.Left,
             TextAlignment = campo == "Puerto" ? TextAlignment.Center : TextAlignment.Left
@@ -70,13 +69,17 @@ public sealed partial class MainWindow
             case "MAC": caja.Height = 28; caja.MaxLength = 32; break;
             case "TeamViewer": caja.Height = 28; caja.MaxLength = 20; break;
             case "Notas":
+                // AcceptsReturn debe estar activo antes de asignar un texto con saltos de línea;
+                // si no, TextBox se queda solo con la primera línea.
                 caja.AcceptsReturn = true;
                 caja.TextWrapping = TextWrapping.Wrap;
-                caja.MaxHeight = 90;
+                caja.MinHeight = 28;
+                caja.MaxHeight = 140;
                 break;
             default: caja.Height = 28; break;
         }
-        caja.KeyDown += CajaEdicionCelda_KeyDown;
+        caja.Text = valor;
+        caja.PreviewKeyDown += CajaEdicionCelda_KeyDown;
         caja.LostFocus += CajaEdicionCelda_LostFocus;
         _celdaEnEdicion = contenedor;
         _textoCeldaEnEdicion = texto;
@@ -96,7 +99,7 @@ public sealed partial class MainWindow
     private void CajaEdicionCelda_KeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (!ReferenceEquals(sender, _cajaEdicionCelda)) return;
-        if (e.Key == VirtualKey.Enter)
+        if (e.Key == VirtualKey.Enter && (_campoEnEdicion != "Notas" || ConControl()))
         {
             e.Handled = true;
             ConfirmarEdicionCelda(cerrarSiFalla: false);
@@ -242,7 +245,7 @@ public sealed partial class MainWindow
         _cerrandoEdicionCelda = true;
         try
         {
-            _cajaEdicionCelda.KeyDown -= CajaEdicionCelda_KeyDown;
+            _cajaEdicionCelda.PreviewKeyDown -= CajaEdicionCelda_KeyDown;
             _cajaEdicionCelda.LostFocus -= CajaEdicionCelda_LostFocus;
             if (_celdaEnEdicion is not null) _celdaEnEdicion.Children.Remove(_cajaEdicionCelda);
             if (_textoCeldaEnEdicion is not null) _textoCeldaEnEdicion.Visibility = Visibility.Visible;
